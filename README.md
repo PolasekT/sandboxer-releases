@@ -46,7 +46,7 @@ Pin a tag:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/PolasekT/sandboxer-releases/master/install.sh |
-  SANDBOXER_VERSION=v0.3.0 bash
+  SANDBOXER_VERSION=v0.3.1 bash
 ```
 
 The installer verifies `SHA256SUMS`, installs to `~/.local/bin` by default, and
@@ -68,20 +68,31 @@ Commands assume `sandboxer` is on `PATH`.
 ```sh
 cd ~/src/my-project
 sandboxer run opencode
-# or the shipped Antigravity CLI app:
+
+# Shipped agent apps:
 sandboxer run agy
+sandboxer run claude -- --model haiku
+sandboxer run lumen -- run --model litellm/mini
 ```
 
 The workspace is mounted at the same absolute path. Unrelated host home files,
 processes, and devices stay outside the sandbox.
 
 `agy` seeds existing host OAuth and presentation settings into project/shared
-profiles. For API-key auth, pass the key at runtime rather than writing it to
-config:
+profiles. `claude` seeds only Claude credentials and a conservative user-settings
+allowlist; workspace trust is still accepted inside the sandbox. `lumen` uses a
+separate profile and the remote Alexandria MCP server.
+
+For API-key auth, pass the key at runtime rather than writing it to config:
 
 ```sh
 sandboxer run agy --env-from GEMINI_API_KEY
 ```
+
+Lumen reads its Alexandria token from
+`~/.config/sandboxer/secrets/alexandria`; interactive runs offer a hidden prompt
+when the file is empty. The token is injected only by the host proxy for the
+Alexandria MCP host/path.
 
 ### Review before applying
 
