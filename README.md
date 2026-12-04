@@ -59,6 +59,36 @@ sandboxer doctor
 
 Release builds report the release tag, commit, target, and profile.
 
+## Development preview: secret-aware egress (v0.4.0-dev.1)
+
+`v0.4.0-dev.1` is a development prerelease. It is not a stable release and is
+only available when following the dev stream.
+
+**What I need:** I want the agent to keep brokered credentials host-side and
+redact or block known secrets in outbound proxy traffic.
+
+**How sandboxer delivers:** Opt-in egress inspection on the explicit proxy,
+with a per-run CA, secret inventory, structured redaction, byte budgets, and
+host-approved quarantine. Egress remains off unless requested.
+
+**Try it:**
+
+```sh
+sandboxer run --egress standard --net proxy opencode
+sandboxer egress status --last
+sandboxer egress approve --last --scope request --host docs.example --method GET --path /page
+sandboxer egress reset --last
+```
+
+**Expected:** Requests continue normally when no finding exists. Known secrets
+are redacted for inference, risky non-inference egress is blocked, and
+secret-plus-untrusted sessions enter quarantine until a host approval or reset.
+Reports show value-free egress counts, taint, quarantine, and approvals.
+
+Current limits: proxy/internet modes only; transparent networking and host
+services are rejected with `--egress`; raw `--allow`/`--deny` are rejected with
+`--egress`; full MITM remains the separate experimental mode.
+
 ## Common workflows
 
 Commands assume `sandboxer` is on `PATH`.
