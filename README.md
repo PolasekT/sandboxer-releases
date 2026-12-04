@@ -59,10 +59,11 @@ sandboxer doctor
 
 Release builds report the release tag, commit, target, and profile.
 
-## Development preview: secret-aware egress (v0.4.0-dev.1)
+## Development preview: secret-aware egress (v0.4.0-dev.2)
 
-`v0.4.0-dev.1` is a development prerelease. It is not a stable release and is
-only available when following the dev stream.
+`v0.4.0-dev.2` is a development prerelease. It is not a stable release and is
+only available when following the dev stream. It fixes egress startup with
+configured deny rules and suppresses benign client-close noise.
 
 **What I need:** I want the agent to keep brokered credentials host-side and
 redact or block known secrets in outbound proxy traffic.
@@ -86,8 +87,9 @@ secret-plus-untrusted sessions enter quarantine until a host approval or reset.
 Reports show value-free egress counts, taint, quarantine, and approvals.
 
 Current limits: proxy/internet modes only; transparent networking and host
-services are rejected with `--egress`; raw `--allow`/`--deny` are rejected with
-`--egress`; full MITM remains the separate experimental mode.
+services are rejected with `--egress`; raw `--allow` is rejected with `--egress`
+while configured/`--deny` rules are honored; full MITM remains the separate
+experimental mode.
 
 ## Common workflows
 
