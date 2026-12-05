@@ -1,478 +1,321 @@
-# sandboxer releases
+# sandboxer
 
-Static Linux release artifacts and a short, task-oriented guide for sandboxer.
-The source repository is private; this repository is public so installation and
-upgrades work without source access.
-
-Each release includes:
-
-- static musl tarballs for `x86_64` and `aarch64`;
-- `SHA256SUMS`;
-- `SHA256SUMS.sig` for stable releases (development releases may be
-  checksum-only when no signing key is configured);
-- `install.sh`.
-
-## Install
-
-Stable installs require a configured allowed-signers file and a valid detached
-signature. Install the public signer once:
-
-```sh
-mkdir -p "$HOME/.config/sandboxer"
-curl -fsSL https://raw.githubusercontent.com/PolasekT/sandboxer-releases/master/release_allowed_signers \
-  -o "$HOME/.config/sandboxer/release_allowed_signers"
-chmod 0644 "$HOME/.config/sandboxer/release_allowed_signers"
-```
-
-The installer can also offer to fetch this file interactively when run from a
-terminal. Then install:
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/PolasekT/sandboxer-releases/master/install.sh |
-  SANDBOXER_STREAM=release \
-  SANDBOXER_RELEASE_ALLOWED_SIGNERS="$HOME/.config/sandboxer/release_allowed_signers" \
-  bash
-```
-
-Development prereleases may use checksum-only bootstrap when no signers file is
-configured:
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/PolasekT/sandboxer-releases/master/install.sh |
-  SANDBOXER_STREAM=dev bash
-```
-
-Pin a tag:
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/PolasekT/sandboxer-releases/master/install.sh |
-  SANDBOXER_VERSION=v0.3.1 bash
-```
-
-The installer verifies `SHA256SUMS`, installs to `~/.local/bin` by default, and
-does not use `sudo` or edit shell rc files. Verify the installed build:
-
-```sh
-sandboxer version
-sandboxer doctor
-```
-
-Release builds report the release tag, commit, target, and profile.
-
-## Secret-aware egress (v0.4.0)
-
-`v0.4.0` adds opt-in secret-aware egress. It rejects detached egress runs,
-enforces resolved IP/CIDR deny rules, and blocks passthrough classes during
-quarantine.
-
-**What I need:** I want the agent to keep brokered credentials host-side and
-redact or block known secrets in outbound proxy traffic.
-
-**How sandboxer delivers:** Opt-in egress inspection on the explicit proxy,
-with a per-run CA, secret inventory, structured redaction, byte budgets, and
-host-approved quarantine. Egress remains off unless requested.
-
-**Try it:**
-
-```sh
-sandboxer run --egress standard --net proxy opencode
-sandboxer egress status --last
-sandboxer egress approve --last --scope request --host docs.example --method GET --path /page
-sandboxer egress reset --last
-```
-
-**Expected:** Requests continue normally when no finding exists. Known secrets
-are redacted for inference, risky non-inference egress is blocked, and
-secret-plus-untrusted sessions enter quarantine until a host approval or reset.
-Reports show value-free egress counts, taint, quarantine, and approvals.
-
-Current limits: proxy/internet modes only; transparent networking and host
-services are rejected with `--egress`; raw `--allow` is rejected with `--egress`
-while configured/`--deny` rules are honored; full MITM remains the separate
-experimental mode.
-
-## Common workflows
-
-Commands assume `sandboxer` is on `PATH`.
-
-### Run an agent on a real project
+Run coding agents on your real projects without handing them your whole machine.
 
 ```sh
 cd ~/src/my-project
 sandboxer run opencode
+```
 
-# Shipped agent apps:
-sandboxer run agy
+The agent sees your project at the same path as on the host. It does not see
+the rest of your home directory, your SSH keys or other projects. Its network is
+limited to the services it needs. sandboxer is a single static Linux binary: no
+root, no daemon and no container images.
+
+This repository hosts the release binaries and the installer. The source
+repository is private.
+
+**Current stable release:** `v0.4.0`. It adds opt-in secret-aware egress
+([what's new](#whats-new-in-v040)).
+
+---
+
+## Install
+
+**1. Trust the release signing key** (once):
+
+```sh
+mkdir -p ~/.config/sandboxer
+curl -fsSL https://raw.githubusercontent.com/PolasekT/sandboxer-releases/master/release_allowed_signers \
+  -o ~/.config/sandboxer/release_allowed_signers
+```
+
+**2. Install the latest stable release:**
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/PolasekT/sandboxer-releases/master/install.sh |
+  SANDBOXER_STREAM=release \
+  SANDBOXER_RELEASE_ALLOWED_SIGNERS=~/.config/sandboxer/release_allowed_signers \
+  bash
+```
+
+**3. Check your host:**
+
+```sh
+sandboxer doctor
+```
+
+The installer puts `sandboxer` in `~/.local/bin`, verifies `SHA256SUMS` and its
+signature, and never uses `sudo` or edits your shell rc files. Run from a
+terminal, it offers to fetch the signing key for you.
+
+<details>
+<summary>Development prereleases and pinned versions</summary>
+
+```sh
+# Latest development prerelease (checksum-only when no signers file is set up)
+curl -fsSL https://raw.githubusercontent.com/PolasekT/sandboxer-releases/master/install.sh |
+  SANDBOXER_STREAM=dev bash
+
+# A specific version
+curl -fsSL https://raw.githubusercontent.com/PolasekT/sandboxer-releases/master/install.sh |
+  SANDBOXER_VERSION=v0.4.0 bash
+```
+
+</details>
+
+### Requirements
+
+- Linux (x86_64 or aarch64) with unprivileged user namespaces
+- [Bubblewrap](https://github.com/containers/bubblewrap) 0.13 or newer
+- `systemd --user` for CPU/memory limits (recommended)
+- `curl` and `tar` for install and upgrade
+- Optional: `pasta`/`passt` + `nft` + `/dev/net/tun` for `--net transparent`,
+  and `secret-tool` for keyring secrets
+
+`sandboxer doctor` reports anything missing.
+
+---
+
+## First run
+
+```sh
+cd ~/src/my-project
+sandboxer run opencode          # or: claude, agy, opencode-ei, lumen
+```
+
+Inside, the agent gets:
+
+- your project, **read-write**, at the same absolute path;
+- its own per-project profile (sessions and settings), stored under
+  `~/.local/state/sandboxer`, never in your repo;
+- network access to its model provider only;
+- a short instructions file that explains the boundaries. When it hits one, it
+  asks you for the rule it needs instead of probing.
+
+Pass arguments to the app after `--`:
+
+```sh
 sandboxer run claude -- --model haiku
-sandboxer run lumen -- run --model litellm/mini
 ```
 
-The workspace is mounted at the same absolute path. Unrelated host home files,
-processes, and devices stay outside the sandbox.
-
-`agy` seeds existing host OAuth and presentation settings into project/shared
-profiles. `claude` seeds only Claude credentials and a conservative user-settings
-allowlist; workspace trust is still accepted inside the sandbox. `lumen` uses a
-separate profile and the remote Alexandria MCP server.
-
-For API-key auth, pass the key at runtime rather than writing it to config:
+To see exactly what a run will allow before starting it:
 
 ```sh
-sandboxer run agy --env-from GEMINI_API_KEY
+sandboxer plan explain --app opencode
 ```
 
-Lumen reads its Alexandria token from
-`~/.config/sandboxer/secrets/alexandria`; interactive runs offer a hidden prompt
-when the file is empty. The token is injected only by the host proxy for the
-Alexandria MCP host/path.
+---
 
-### Review before applying
+## Recipes
+
+### Try an agent on a repo I don't fully trust
+
+The agent works on a copy-on-write layer, and nothing touches your files until
+you apply the changes:
 
 ```sh
-sandboxer run opencode --mode overlay --overlay-persist review --net none
+sandboxer run opencode --mode overlay --overlay-persist review
 sandboxer overlay diff review --app opencode
 sandboxer overlay apply review --app opencode
 ```
 
-The first command leaves the workspace untouched. `overlay diff` shows the
-pending changes, and `overlay apply` is the explicit write step.
+`apply` refuses changes to git hooks, git config, editor settings and similar
+host-executed files unless you pass `--force`.
 
-Store a run as a patch, inspect it, then apply it deliberately:
+### Run a command with no network
 
 ```sh
-sandboxer run opencode --store-patch --net proxy
-sandboxer patch list
-sandboxer patch apply <patch-id> --check
-sandboxer patch apply <patch-id>
+sandboxer run --net none -- pytest -q
 ```
 
-### Explain, approve, and review a run
-
-Inspect the effective plan before starting an app:
+### Allow one more service or host
 
 ```sh
-sandboxer plan explain --app opencode
-sandboxer plan explain --app opencode --json
-```
-
-Prototype an exact run command, including its full flag surface and passthrough
-arguments:
-
-```sh
-sandboxer run --explain opencode --net all -- --model fast
-sandboxer run --explain --explain-json opencode --net all
-```
-
-Turn explicit denial evidence into review-only policy suggestions, then validate
-a proposed fragment before applying it:
-
-```sh
-sandboxer policy suggest --last
-sandboxer policy suggest --last --exact
-sandboxer policy check ./proposal.toml --app opencode
-```
-
-Generate a redacted report of what a run attempted and changed:
-
-```sh
-sandboxer report --last
-sandboxer report --last --format json
-sandboxer report --last --format html --output ./report.html
-```
-
-Reports never include request bodies, headers, credentials, environment values,
-or file contents; missing evidence is marked explicitly.
-
-### Named persistent volumes
-
-Keep writable caches under sandboxer-owned state instead of mounting broad host
-cache directories:
-
-```sh
-sandboxer run --volume cache:/home/me/.cache/npm opencode
-sandboxer run --volume build:/build:ro opencode
-sandboxer run --volume-user shared:/srv/shared opencode
-sandboxer volume list
-sandboxer volume show cache
-sandboxer volume prune --dry-run
-```
-
-Project scope is the default; `--volume-user` is explicit user scope. Volumes
-are visible in plans, reports, status, and the generated AGENTS manifest. Quotas
-are preflight/accounting checks rather than hard write-time quotas.
-
-### Network modes
-
-```sh
-# Named services and explicit rules through the host proxy.
-sandboxer run opencode --net-profile secure
 sandboxer run opencode --service github
-sandboxer run opencode --allow '*.example.com:443' --deny admin.example.com
-
-# Public HTTP(S) through the proxy; host/private destinations stay blocked.
-sandboxer run --net internet -- curl -fsS https://example.com/
-
-# Raw public TCP/UDP/DNS/ICMP through pasta; no host/LAN/metadata access.
-sandboxer run --net transparent -- ping 1.1.1.1
-
-# Host/SNI policy for apps that ignore proxy variables.
-sandboxer run --net transparent --transparent-intercept policy \
-  --allow example.com -- curl -fsS https://example.com/
+sandboxer run opencode --allow api.example.com
+sandboxer service list
 ```
 
-`internet` is proxy-backed and only covers clients that honor proxy settings.
-`transparent` requires `pasta`/`passt`, `nft`, and `/dev/net/tun`; IPv6 and ICMP
-depend on host support. The experimental `mitm-all` mode adds selective provider
-TLS injection and remains opt-in.
+After a run with denied requests, `sandboxer policy suggest --last` prints the
+rule to add.
 
-### Detached sessions
+### Reach a local database or dev server
+
+```sh
+sandboxer run opencode --host-service 127.0.0.1:5432         # agent → your DB
+sandboxer run --publish 127.0.0.1:8080:3000 -- npm run dev   # you → agent's server
+```
+
+### Mount a folder or keep a cache
+
+```sh
+sandboxer run opencode --bind /srv/data:ro
+sandboxer run opencode --volume npm:/home/me/.cache/npm
+```
+
+### Hide a file in the project from the agent
+
+```sh
+mkdir -p .sandboxer && echo '.env' >> .sandboxer/visibility.ignore
+```
+
+### Run in the background
 
 ```sh
 sandboxer run opencode --detach
 sandboxer session list
 sandboxer session attach <run-id>
-sandboxer session logs <run-id> --follow
 sandboxer session stop <run-id>
 ```
 
-The run continues under the supervisor after the terminal closes.
-
-### Host services and publishing
+### See what a run did
 
 ```sh
-# Reach one host TCP/UDP service through a run-private relay.
-sandboxer run opencode --host-service 127.0.0.1:5432
-sandboxer run opencode --host-service 127.0.0.1:5432 -- curl localhost:5432
-sandboxer run opencode --host-port udp:127.0.0.1:5353
-
-# Publish a guest loopback port on host loopback.
-sandboxer run --publish 127.0.0.1:8080:3000 -- npm run dev
-sandboxer run --publish 127.0.0.1:0:3000 -- npm run dev
+sandboxer report --last
+sandboxer report --last --format html --output report.html
 ```
 
-Loopback publishes are visible to other local users. External binds require
-`--publish-external` and explicit review. Inline TCP host services also expose
-the same guest loopback port when it is at least 1024; named TCP services can
-opt in with `guest_port = PORT`.
+Reports cover network decisions, file changes and limits. They never include
+request bodies, credentials or file contents.
 
-### Mount a host path
-
-```sh
-sandboxer run opencode --bind /srv/data
-sandboxer run opencode --bind /srv/data:ro
-sandboxer run opencode --mount /srv/data:/data:ro
-```
-
-Sensitive host sources require `--mount-force`; prefer narrow paths over broad
-home-directory mounts. Workspaces rooted under `~/.config`, `~/.cache`, or
-`~/.local` are rejected as credential/XDG/runtime trees; use a normal project
-directory instead.
-
-### Observe and audit
-
-Host-observation audit runs an app without containment so you can review what it
-accesses before writing policy:
-
-```sh
-sandboxer audit opencode --out ~/audits/opencode.jsonl --yes
-sandboxer wizard --from-audit ~/audits/opencode.jsonl
-```
-
-Run-level and filesystem audit are opt-in:
-
-```sh
-sandboxer run --audit --net proxy -- curl -fsS https://example.com/
-sandboxer session audit <run-id> --json
-sandboxer proxy explain example.com:443 --json
-
-sandboxer run --fs-audit --net none -- sh -c 'echo changed > notes.txt'
-sandboxer session fs-audit <run-id> --json
-```
-
-Audit does not log bodies, file contents, authorization headers, or secrets.
-Filesystem audit is audit-only and rootless; it does not provide reliable
-PID/exec attribution. Host-observation audit uses the bounded `strace` adapter
-by default. Native `ptrace` is an explicit x86_64 opt-in with
-`--engine ptrace`; aarch64 audit smoke is deferred for this release.
-
-### Keep local rules close to the project
-
-**What I need:** I keep a project on an external SSD under `/mnt` and want to
-run it without weakening the workspace guard for every repository.
-
-**How sandboxer delivers:** `/mnt` and `/media` themselves stay blocked, but
-descendant project paths are allowed with a warning. Truly protected paths still
-require the explicit run override.
-
-**Try it:**
-
-```sh
-cd /mnt/ssd/home/me/projects/my-project
-sandboxer run opencode-ei
-# For an intentionally reviewed protected path:
-sandboxer run --allow-unsafe-workspace opencode-ei
-```
-
-**Expected:** the first command prints a mount-root warning and starts; the
-second also records the protected-workspace override in run status and the agent
-manifest.
-
-**What I need:** I want a local folder and development port available for
-`opencode*` runs without repeating flags.
-
-**How sandboxer delivers:** scoped override files add rules by app and workspace
-selector. User-global and user-local rules are trusted; tracked repository rules
-need explicit project trust for additive changes.
-
-**Try it:**
+### Add rules for some projects only
 
 ```sh
 mkdir -p ~/.config/sandboxer/overrides.d
-cat > ~/.config/sandboxer/overrides.d/pylab.toml <<'EOF'
+cat > ~/.config/sandboxer/overrides.d/lab.toml <<'EOF'
 schema = 1
-name = "pylab"
+name = "lab"
 
 [when]
 apps = ["opencode*"]
+workspaces = ["/home/me/lab/**"]
 
 [add]
-network.allow = ["127.0.0.1:5173", "pylab.internal:8443"]
-mounts = [{ source = "/mnt/ssd/shared/pylab", target = "/mnt/ssd/shared/pylab", mode = "ro" }]
+network.allow = ["lab.internal:8443"]
 EOF
-sandboxer config explain
-sandboxer run opencode-ei
+sandboxer config explain --app opencode
 ```
 
-**Expected:** `config explain` lists the rule and sources, and the run gets the
-local port and read-only folder. Selectors are case-sensitive; workspace
-selectors match the full path, so use `**/name*` for basename matching. Confirm a
-rule with `config explain --app opencode`. Tracked `.sandboxer/overrides.d/`
-rules require `--trust-project-config` for additive rules; deny rules still
-apply with a warning.
-
-**What I need:** I want to silence audit noise and hide a workspace secret from
-the app without changing global config.
-
-**How sandboxer delivers:** `audit.ignore` filters wizard evidence while leaving
-raw JSONL intact. `visibility.ignore` masks matching workspace paths inside the
-sandbox in `rw`, `ro`, and overlay modes. Overlay masks cover nested lower and
-upper-only entries, and an incomplete mask walk fails closed.
-
-**Try it:**
+### Browse everything interactively
 
 ```sh
-printf '%s\n' '**/node_modules/**' >> .sandboxer/audit.ignore
-printf '%s\n' '.env' >> .sandboxer/visibility.ignore
-sandboxer wizard --from-audit ~/audits/opencode.jsonl
+sandboxer dash      # sessions, apps, network, profiles, snapshots, audit
+sandboxer wizard    # create apps, services, mounts and network rules
 ```
 
-**What I need:** when the agent needs a missing host or port, I want it to tell
-me the exact rule instead of probing or trying to bypass the sandbox.
+---
 
-**How sandboxer delivers:** the generated AGENTS manifest lists user and
-repository override locations and tells the agent to report a rule and stop.
+## Agents and credentials
 
-**Expected:** the agent names the blocked host/port or path and points to the
-appropriate `overrides.d` file; the host user reviews and applies it. Agents
-never edit policy files from inside the sandbox.
+| App | Network | Credentials |
+|---|---|---|
+| `opencode` | E-Infra, OpenCode, major LLM APIs | Copied into the sandbox profile |
+| `opencode-ei` | E-Infra | **Brokered**: the host proxy injects the key |
+| `opencode-go` | OpenCode Go | Copied into the sandbox profile |
+| `lumen` | E-Infra, Alexandria MCP | **Brokered** |
+| `claude` | Anthropic | Your Claude login is copied into the profile |
+| `agy` | Antigravity | Your Google login is copied into the profile |
 
-### Snapshots, dashboard, and authoring
+When credentials are brokered, the agent never sees the key. Copied credentials
+are readable by the agent but can only reach the allowed hosts. Add
+`--egress standard` to also redact them from outbound traffic.
+
+For API keys, pass them at run time instead of writing them to config:
 
 ```sh
-sandboxer snapshot create --app opencode --name before-refactor
-sandboxer snapshot diff <a> <b> --stat
-sandboxer snapshot diff <a> <b> --patch
-sandboxer snapshot restore <id>
-sandboxer snapshot create --app opencode --workspace --name workspace-before-refactor
-sandboxer snapshot restore <id> --app opencode --workspace
-
-sandboxer config explain
-sandboxer config diff
-sandboxer config migrate --dry-run
-sandboxer dash
-sandboxer wizard
+sandboxer run agy --env-from GEMINI_API_KEY
 ```
 
-`dash` opens the Overview graph and the Sessions, Apps, Services, Providers,
-Mounts, Network, Profiles, Snapshots, Overlays, Patches, Audit, and Doctor views.
-On Apps and Services, `n` opens the authoring wizard and `e` edits the selected
-definition. `Ctrl-P` opens the command palette; `Ctrl-3` and `Ctrl-4` open
-Settings and Help. `wizard` authors apps, services, providers, host services,
-mounts, network rules, and network profiles, and can start from an audit.
+`lumen` reads its Alexandria token from `~/.config/sandboxer/secrets/alexandria`.
+An interactive run prompts for it, hidden, when the file is empty.
 
-### Diagnose the host
+---
+
+## Network modes
+
+| Mode | What gets through |
+|---|---|
+| `--net proxy` *(default)* | Only the selected services and hosts |
+| `--net none` | Nothing |
+| `--net internet` | Any public HTTP(S) host; your LAN and host stay blocked |
+| `--net transparent` | Raw public TCP/UDP/DNS/ICMP, for tools that ignore proxies; LAN and host blocked |
+| `--net host` | Everything. Only use it when you mean it |
+
+---
+
+## What's new in v0.4.0
+
+**Secret-aware egress (opt-in).** The proxy inspects outbound traffic, redacts
+known secrets sent to model APIs, blocks risky uploads elsewhere, and puts
+the session in quarantine when secrets and untrusted content mix. You approve
+or reset from the host:
 
 ```sh
-sandboxer doctor
-sandboxer doctor --self-test
-sandboxer doctor --containment
-sandboxer doctor --full
+sandboxer run --egress standard opencode
+sandboxer egress status --last
+sandboxer egress approve --last --scope request --host docs.example --method GET --path /page
+sandboxer egress reset --last
 ```
 
-Start with the fast default check. `--self-test` adds local probes,
-`--containment` verifies the sandbox boundary, and `--full` combines them. Use
-`--json` when you need a stable machine-readable report.
+Egress works with `proxy` and `internet` modes only. It can't be combined with
+transparent networking, host services, `--allow` or `--detach`.
 
-### Profiles and GPU
+Full notes for every release are on the
+[Releases page](https://github.com/PolasekT/sandboxer-releases/releases).
 
-```sh
-sandboxer run opencode --profile shared
-sandboxer run opencode --profile name:review-2026
-sandboxer run opencode --fresh
-sandboxer profile reset --app agy
-sandboxer run --gpu 1 -- python train.py
-```
-
-Named profiles use the explicit `name:<name>` form. GPU passthrough is limited
-to the selected devices and weakens isolation.
+---
 
 ## Upgrade
 
 ```sh
 sandboxer upgrade --check
-sandboxer upgrade
-sandboxer upgrade --version v0.3.0
+sandboxer upgrade                     # follows the stream you installed from
+sandboxer upgrade --version v0.3.1    # go to a specific version
+sandboxer upgrade --stream dev        # switch to development prereleases
 ```
 
-Follow development prereleases with:
+Upgrades verify checksums (and the signature, if a signing key is configured),
+swap the binary atomically, and keep the previous binary for rollback.
+
+### Verify a release by hand
 
 ```sh
-sandboxer upgrade --check --stream dev
-sandboxer upgrade --stream dev
-```
-
-The installer records the selected stream and version; `upgrade` follows it by
-default. `upgrade` verifies checksums, replaces the binary atomically, and keeps
-the previous binary for rollback. A configured signer policy also applies to
-`--check` and `--dry-run`: a release without `SHA256SUMS.sig` is refused.
-
-## Verify release assets
-
-```sh
-tag=v0.3.0
+tag=v0.4.0
 base="https://github.com/PolasekT/sandboxer-releases/releases/download/$tag"
 curl -fsSLO "$base/SHA256SUMS"
 curl -fsSLO "$base/SHA256SUMS.sig"
-curl -fsSLO "https://raw.githubusercontent.com/PolasekT/sandboxer-releases/master/release_allowed_signers"
+curl -fsSLO https://raw.githubusercontent.com/PolasekT/sandboxer-releases/master/release_allowed_signers
 
-ssh-keygen -Y verify \
-  -f release_allowed_signers \
-  -I sandboxer-release \
-  -n sandboxer \
-  -s SHA256SUMS.sig < SHA256SUMS
+ssh-keygen -Y verify -f release_allowed_signers -I sandboxer-release \
+  -n sandboxer -s SHA256SUMS.sig < SHA256SUMS
 ```
 
-Development releases published without a signing key omit `SHA256SUMS.sig` and
-carry a checksum-only warning in their release notes.
+Each release ships static musl tarballs for x86_64 and aarch64, `SHA256SUMS`,
+`SHA256SUMS.sig` (stable releases) and `install.sh`.
+
+---
 
 ## Security
 
-Release artifacts are built by the tag-triggered workflow in the private source
-repository. Do not report source vulnerabilities or request source access here;
-use the private source repository’s maintainer channel for security reports.
+sandboxer protects against **buggy, over-eager or prompt-injected agents**. It
+is not a VM, because the sandbox shares your kernel. For hostile code, use a
+VM.
 
-Sandboxer contains cooperative or semi-trusted tools; it is not a guarantee
-against a hostile kernel exploit. Review the source repository’s usage and
-security documentation for limitations, including host networking, GPU
-passthrough, same-UID co-tenancy, cgroup fail-open, and experimental transparent
-MITM.
+Keep in mind:
+
+- In the default read-write mode the agent can edit any project file, including
+  files your tools later run on the host (git hooks, editor tasks). Use overlay
+  mode for untrusted repos.
+- `--net host`, host services, extra mounts and GPU access each open a hole on
+  purpose.
+- Without `systemd --user`, CPU and memory limits are not enforced. Add
+  `--require-limits` to refuse to start in that case.
+- `--transparent-intercept mitm-all` is experimental.
+
+To report a vulnerability, see [SECURITY.md](SECURITY.md). Please don't file
+details in public issues.
+
+## License
+
+Apache-2.0 or MIT, at your option.
