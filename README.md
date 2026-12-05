@@ -15,8 +15,10 @@ root, no daemon and no container images.
 This repository hosts the release binaries and the installer. The source
 repository is private.
 
-**Current stable release:** `v0.4.0`. It adds opt-in secret-aware egress
-([what's new](#whats-new-in-v040)).
+**Current stable release:** `v0.5.0`. It adds exec-surface tripwires and
+revert, pinned project trust, secret scanning, egress budgets, read-only
+GitHub, exec audit, and the earlier secret-aware egress broker
+([what's new](#whats-new-in-v050)).
 
 ---
 
@@ -59,7 +61,7 @@ curl -fsSL https://raw.githubusercontent.com/PolasekT/sandboxer-releases/master/
 
 # A specific version
 curl -fsSL https://raw.githubusercontent.com/PolasekT/sandboxer-releases/master/install.sh |
-  SANDBOXER_VERSION=v0.4.0 bash
+  SANDBOXER_VERSION=v0.5.0 bash
 ```
 
 </details>
@@ -179,7 +181,7 @@ sandboxer report --last --format html --output report.html
 Reports cover network decisions, file changes and limits. They never include
 request bodies, credentials or file contents.
 
-### Undo hook or config changes an agent made *(v0.5.0-dev)*
+### Undo hook or config changes an agent made *(v0.5.0)*
 
 After a read-write run, sandboxer lists changed files and flags edits to files
 that host tools run automatically (git hooks and config, `.envrc`, editor
@@ -190,7 +192,7 @@ sandboxer session revert-exec <run-id> --dry-run
 sandboxer session revert-exec <run-id> --yes
 ```
 
-### Let an agent clone from GitHub but never push *(v0.5.0-dev)*
+### Let an agent clone from GitHub but never push *(v0.5.0)*
 
 Clone and fetch work; pushes and API writes are refused. The GitHub traffic is
 decrypted on the host with a per-run certificate.
@@ -199,7 +201,7 @@ decrypted on the host with a per-run certificate.
 sandboxer run opencode --service github-read
 ```
 
-### Cap how much a run can upload *(v0.5.0-dev)*
+### Cap how much a run can upload *(v0.5.0)*
 
 Once the budget is used up, later requests are refused. Downloads do not count.
 
@@ -207,7 +209,7 @@ Once the budget is used up, later requests are refused. Downloads do not count.
 sandboxer run opencode --egress-budget 200MB
 ```
 
-### Trust a project's sandboxer config once *(v0.5.0-dev)*
+### Trust a project's sandboxer config once *(v0.5.0)*
 
 Pins the project's `.sandboxer/` config by hash; any later edit drops trust
 until you review and trust it again.
@@ -282,22 +284,39 @@ An interactive run prompts for it, hidden, when the file is empty.
 
 ---
 
-## What's new in v0.4.0
+## What's new in v0.5.0
 
-**Secret-aware egress (opt-in).** The proxy inspects outbound traffic, redacts
-known secrets sent to model APIs, blocks risky uploads elsewhere, and puts
-the session in quarantine when secrets and untrusted content mix. You approve
-or reset from the host:
+**See and undo what read-write runs changed.** The exec-surface tripwire flags
+auto-exec files (git hooks/config, `.envrc`, editor tasks), lists changed files
+and denied requests, and `session revert-exec` restores them:
+
+```sh
+sandboxer session revert-exec <run-id> --dry-run
+sandboxer session revert-exec <run-id> --yes
+```
+
+**Pin project trust and scan for secrets.** `sandboxer trust` binds
+`.sandboxer/` to its content hash; edits require review. Launch-time secret
+scan warns or masks dotenv files, keys, credentials, and high-confidence token
+shapes.
+
+**Control egress.** Cap uploads per run and use the read-only GitHub service:
+
+```sh
+sandboxer run opencode --egress-budget 200MB
+sandboxer run opencode --service github-read
+```
+
+The v0.4.0 secret-aware egress broker remains available:
 
 ```sh
 sandboxer run --egress standard opencode
-sandboxer egress status --last
-sandboxer egress approve --last --scope request --host docs.example --method GET --path /page
-sandboxer egress reset --last
 ```
 
-Egress works with `proxy` and `internet` modes only. It can't be combined with
-transparent networking, host services, `--allow` or `--detach`.
+**Audit and inspect.** `--exec-audit` records executed programs; `run --explain`
+shows plan changes since the last run. Security hardening adds LAN-neighbour
+blocking, Landlock abstract-socket scoping, a terminal output filter,
+non-dumpable credential holders, and loud cgroup degradation.
 
 Full notes for every release are on the
 [Releases page](https://github.com/PolasekT/sandboxer-releases/releases).
@@ -309,7 +328,7 @@ Full notes for every release are on the
 ```sh
 sandboxer upgrade --check
 sandboxer upgrade                     # follows the stream you installed from
-sandboxer upgrade --version v0.3.1    # go to a specific version
+sandboxer upgrade --version v0.5.0    # go to a specific version
 sandboxer upgrade --stream dev        # switch to development prereleases
 ```
 
@@ -319,7 +338,7 @@ swap the binary atomically, and keep the previous binary for rollback.
 ### Verify a release by hand
 
 ```sh
-tag=v0.4.0
+tag=v0.5.0
 base="https://github.com/PolasekT/sandboxer-releases/releases/download/$tag"
 curl -fsSLO "$base/SHA256SUMS"
 curl -fsSLO "$base/SHA256SUMS.sig"
