@@ -59,11 +59,12 @@ sandboxer doctor
 
 Release builds report the release tag, commit, target, and profile.
 
-## Development preview: secret-aware egress (v0.4.0-dev.2)
+## Development preview: secret-aware egress (v0.4.0-dev.3)
 
-`v0.4.0-dev.2` is a development prerelease. It is not a stable release and is
-only available when following the dev stream. It fixes egress startup with
-configured deny rules and suppresses benign client-close noise.
+`v0.4.0-dev.3` is the audited stable-promotion candidate. It is a development
+prerelease, not a stable release, and is only available when following the dev
+stream. It rejects detached egress runs, enforces resolved IP/CIDR deny rules,
+and blocks passthrough classes during quarantine.
 
 **What I need:** I want the agent to keep brokered credentials host-side and
 redact or block known secrets in outbound proxy traffic.
