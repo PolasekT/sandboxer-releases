@@ -179,6 +179,44 @@ sandboxer report --last --format html --output report.html
 Reports cover network decisions, file changes and limits. They never include
 request bodies, credentials or file contents.
 
+### Undo hook or config changes an agent made *(v0.5.0-dev)*
+
+After a read-write run, sandboxer lists changed files and flags edits to files
+that host tools run automatically (git hooks and config, `.envrc`, editor
+tasks). It reports them; it does not stop them unless you use `--exec-surfaces ro`.
+
+```sh
+sandboxer session revert-exec <run-id> --dry-run
+sandboxer session revert-exec <run-id> --yes
+```
+
+### Let an agent clone from GitHub but never push *(v0.5.0-dev)*
+
+Clone and fetch work; pushes and API writes are refused. The GitHub traffic is
+decrypted on the host with a per-run certificate.
+
+```sh
+sandboxer run opencode --service github-read
+```
+
+### Cap how much a run can upload *(v0.5.0-dev)*
+
+Once the budget is used up, later requests are refused. Downloads do not count.
+
+```sh
+sandboxer run opencode --egress-budget 200MB
+```
+
+### Trust a project's sandboxer config once *(v0.5.0-dev)*
+
+Pins the project's `.sandboxer/` config by hash; any later edit drops trust
+until you review and trust it again.
+
+```sh
+sandboxer trust
+sandboxer trust --list
+```
+
 ### Add rules for some projects only
 
 ```sh
