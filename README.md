@@ -20,6 +20,11 @@ revert, pinned project trust, secret scanning, egress budgets, read-only
 GitHub, exec audit, and the earlier secret-aware egress broker
 ([what's new](#whats-new-in-v050)).
 
+**Development prerelease:** `v0.6.0-dev.1` adds the early shared-terminal and
+MCP control-plane work. MCP is exec-only in this prerelease; streamable HTTP,
+terminal tools and file tools are not available yet. Install it only with the
+dev stream or an explicit version.
+
 ---
 
 ## Install
@@ -170,6 +175,21 @@ sandboxer session list
 sandboxer session attach <run-id>
 sandboxer session stop <run-id>
 ```
+
+### Drive the sandbox from an MCP client *(v0.6.0-dev.1, dev only)*
+
+Start a private, exec-only MCP run and print the Claude Code snippet. The
+socket is `0600` under `$XDG_RUNTIME_DIR/sandboxer` and is not mounted into the
+sandbox.
+
+```sh
+sandboxer run --mcp --headless --net none -- sh -c 'sleep 3600'
+sandboxer mcp config --last --client claude
+```
+
+This prerelease exposes `run`, `job_read`, `job_wait`, `job_kill`, `job_list`,
+`sandbox_info` and `sandbox_guide`. Terminal and file tools, PTY jobs and
+streamable HTTP arrive in later `v0.6.0-dev` prereleases.
 
 ### See what a run did
 
