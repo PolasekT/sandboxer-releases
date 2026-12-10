@@ -20,11 +20,11 @@ revert, pinned project trust, secret scanning, egress budgets, read-only
 GitHub, exec audit, and the earlier secret-aware egress broker
 ([what's new](#whats-new-in-v050)).
 
-**Development prerelease:** `v0.6.0-dev.2` adds the early shared-terminal and
-MCP control-plane work. It supersedes `v0.6.0-dev.1`, whose release workflow
-failed on flaky timing tests. MCP is exec-only in this prerelease; streamable
-HTTP, terminal tools and file tools are not available yet. Install it only with
-the dev stream or an explicit version.
+**Development prerelease:** `v0.6.0-dev.3` adds streamable HTTP MCP and
+terminal tools on top of the shared-terminal runtime. Agents can view and
+drive the main terminal of any app, open new terminals, and run PTY exec jobs.
+HTTP is opt-in and uses a per-run bearer token. File tools and PNG views remain
+later prereleases. Install it only with the dev stream or an explicit version.
 
 ---
 
@@ -177,20 +177,31 @@ sandboxer session attach <run-id>
 sandboxer session stop <run-id>
 ```
 
-### Drive the sandbox from an MCP client *(v0.6.0-dev.2, dev only)*
+### Drive the sandbox from an MCP client *(v0.6.0-dev.3, dev only)*
 
-Start a private, exec-only MCP run and print the Claude Code snippet. The
-socket is `0600` under `$XDG_RUNTIME_DIR/sandboxer` and is not mounted into the
-sandbox.
+Start a private MCP run and print the Claude Code snippet. Stdio keeps the
+socket `0600` under `$XDG_RUNTIME_DIR/sandboxer`:
 
 ```sh
 sandboxer run --mcp --headless --net none -- sh -c 'sleep 3600'
 sandboxer mcp config --last --client claude
 ```
 
-This prerelease exposes `run`, `job_read`, `job_wait`, `job_kill`, `job_list`,
-`sandbox_info` and `sandbox_guide`. Terminal and file tools, PTY jobs and
-streamable HTTP arrive in later `v0.6.0-dev` prereleases.
+Or use the opt-in streamable HTTP transport. The token is printed once and
+stored only in the run's `mcp-http.json` (0600); use an SSH tunnel for remote
+access and never commit the snippet:
+
+```sh
+sandboxer run --detach --mcp --mcp-transport http --net none -- sh -c 'sleep 3600'
+sandboxer mcp config --last --client claude
+```
+
+This prerelease exposes `run` (including `tty=true`), `job_read`, `job_wait`,
+`job_kill`, `job_list`, `terminal_list`, `terminal_open`, `terminal_view`,
+`terminal_send`, `terminal_wait`, `terminal_history`, `terminal_resize`,
+`terminal_close`, `sandbox_info` and `sandbox_guide`. The same key/line/paste
+input drives menus, vim and nested tmux, and `terminal_view` works on the main
+terminal of any app. File tools, prompt waits and PNG views arrive later.
 
 ### See what a run did
 
