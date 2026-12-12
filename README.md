@@ -189,10 +189,12 @@ sandboxer run --mcp term
 sandboxer mcp config --last --client opencode
 ```
 
-Hotkeys use the `ctrl-]` prefix: `ctrl-] p` pauses or resumes the agent,
-`ctrl-] a` toggles ask mode, `ctrl-] y`/`ctrl-] n` approve or deny,
-`ctrl-] s` toggles the status line, `ctrl-] d` detaches, and
-`ctrl-] ctrl-]` sends a literal `ctrl-]`. `--prefix-key` changes the prefix.
+The run is supervised: `ctrl-] d` detaches and leaves the shell running
+(`sandboxer session attach <id>` re-attaches, `sandboxer session stop <id>`
+ends it). Hotkeys use the `ctrl-]` prefix: `ctrl-] p` pauses or resumes the
+agent, `ctrl-] a` toggles ask mode, `ctrl-] y`/`ctrl-] n` approve or deny,
+`ctrl-] s` toggles the status line, and `ctrl-] ctrl-]` sends a literal
+`ctrl-]`. `--prefix-key` changes the prefix.
 The MCP client itself is not sandboxed yet (pairing arrives in P8): use a
 disposable directory and disable the client's own bash/edit/write tools.
 
