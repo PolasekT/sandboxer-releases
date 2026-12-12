@@ -20,11 +20,12 @@ revert, pinned project trust, secret scanning, egress budgets, read-only
 GitHub, exec audit, and the earlier secret-aware egress broker
 ([what's new](#whats-new-in-v050)).
 
-**Development prerelease:** `v0.6.0-dev.3` adds streamable HTTP MCP and
-terminal tools on top of the shared-terminal runtime. Agents can view and
-drive the main terminal of any app, open new terminals, and run PTY exec jobs.
-HTTP is opt-in and uses a per-run bearer token. File tools and PNG views remain
-later prereleases. Install it only with the dev stream or an explicit version.
+**Development prerelease:** `v0.6.0-dev.4` adds the joint terminal: `term`
+gives you a normal shell while an MCP agent types into the same prompt, with
+pause, ask approval, a status line, and prefix-key controls. It also adds
+session replay, fixes `less` under host tmux, and makes pause/ask gate every
+mutating agent tool. File tools and PNG views remain later prereleases.
+Install it only with the dev stream or an explicit version.
 
 ---
 
@@ -177,7 +178,40 @@ sandboxer session attach <run-id>
 sandboxer session stop <run-id>
 ```
 
-### Drive the sandbox from an MCP client *(v0.6.0-dev.3, dev only)*
+### Share one terminal with an agent *(v0.6.0-dev.4, dev only)*
+
+Start `term` with MCP. You get an interactive bash; the agent's commands are
+typed into that same prompt, so you can watch and interrupt real work:
+
+```sh
+sandboxer run --mcp term
+# in a second terminal, print a client snippet for the running session
+sandboxer mcp config --last --client opencode
+```
+
+Hotkeys use the `ctrl-]` prefix: `ctrl-] p` pauses or resumes the agent,
+`ctrl-] a` toggles ask mode, `ctrl-] y`/`ctrl-] n` approve or deny,
+`ctrl-] s` toggles the status line, `ctrl-] d` detaches, and
+`ctrl-] ctrl-]` sends a literal `ctrl-]`. `--prefix-key` changes the prefix.
+The MCP client itself is not sandboxed yet (pairing arrives in P8): use a
+disposable directory and disable the client's own bash/edit/write tools.
+
+### Replay a captured terminal *(v0.6.0-dev.4, dev only)*
+
+Recordings are retained with the run and export to asciicast:
+
+```sh
+sandboxer run --detach --mcp term
+# work, then stop the run and export its main terminal
+sandboxer session stop <run-id>
+sandboxer session replay <run-id> --export joint.cast
+asciinema play joint.cast
+```
+
+The export is mode 0600 and contains everything the terminal showed, including
+secrets. `--speed` and `--idle-limit` adjust playback.
+
+### Drive the sandbox from an MCP client *(v0.6.0-dev.4, dev only)*
 
 Start a private MCP run and print the Claude Code snippet. Stdio keeps the
 socket `0600` under `$XDG_RUNTIME_DIR/sandboxer`:
@@ -196,12 +230,14 @@ sandboxer run --detach --mcp --mcp-transport http --net none -- sh -c 'sleep 360
 sandboxer mcp config --last --client claude
 ```
 
-This prerelease exposes `run` (including `tty=true`), `job_read`, `job_wait`,
-`job_kill`, `job_list`, `terminal_list`, `terminal_open`, `terminal_view`,
-`terminal_send`, `terminal_wait`, `terminal_history`, `terminal_resize`,
-`terminal_close`, `sandbox_info` and `sandbox_guide`. The same key/line/paste
-input drives menus, vim and nested tmux, and `terminal_view` works on the main
-terminal of any app. File tools, prompt waits and PNG views arrive later.
+This prerelease exposes `run` (exec, `tty=true`, and the shared terminal
+target), `job_read`, `job_wait`, `job_kill`, `job_list`, `terminal_list`,
+`terminal_open`, `terminal_view`, `terminal_send`, `terminal_wait`,
+`terminal_history`, `terminal_resize`, `terminal_close`, `sandbox_info` and
+`sandbox_guide`. The same key/line/paste input drives menus, vim and nested
+tmux, and `terminal_view` works on the main terminal of any app. Prompt waits
+and terminal-target `run` are available; file tools and PNG views arrive
+later.
 
 ### See what a run did
 
