@@ -191,10 +191,12 @@ sandboxer mcp config --last --client opencode
 
 The run is supervised: `ctrl-] d` detaches and leaves the shell running
 (`sandboxer session attach <id>` re-attaches, `sandboxer session stop <id>`
-ends it). Hotkeys use the `ctrl-]` prefix: `ctrl-] p` pauses or resumes the
-agent, `ctrl-] a` toggles ask mode, `ctrl-] y`/`ctrl-] n` approve or deny,
-`ctrl-] s` toggles the status line, and `ctrl-] ctrl-]` sends a literal
-`ctrl-]`. `--prefix-key` changes the prefix.
+ends it). `term` asks before every agent command: `ctrl-] y` approves once,
+`ctrl-] Y` approves the rest of the session, and `ctrl-] n` denies. Press
+`ctrl-]` alone for the key menu. `ctrl-] p` pauses or resumes, `ctrl-] a`
+toggles ask mode, `ctrl-] s` toggles the status line, `ctrl-] l` lists recent
+agent actions, and `ctrl-] ctrl-]` sends a literal `ctrl-]`. `--prefix-key`
+changes the prefix.
 The MCP client itself is not sandboxed yet (pairing arrives in P8): use a
 disposable directory and disable the client's own bash/edit/write tools.
 
@@ -206,9 +208,12 @@ Recordings are retained with the run and export to asciicast:
 sandboxer run --detach --mcp term
 # work, then stop the run and export its main terminal
 sandboxer session stop <run-id>
-sandboxer session replay <run-id> --export joint.cast
+sandboxer session replay --last --export joint.cast
 asciinema play joint.cast
 ```
+
+`session replay` with no id (or `--last`) picks the newest run that has a
+recording and prints which one.
 
 The export is mode 0600 and contains everything the terminal showed, including
 secrets. `--speed` and `--idle-limit` adjust playback.
