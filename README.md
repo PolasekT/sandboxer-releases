@@ -20,12 +20,12 @@ revert, pinned project trust, secret scanning, egress budgets, read-only
 GitHub, exec audit, and the earlier secret-aware egress broker
 ([what's new](#whats-new-in-v050)).
 
-**Development prerelease:** `v0.6.0-dev.4` adds the joint terminal: `term`
-gives you a normal shell while an MCP agent types into the same prompt, with
-pause, ask approval, a status line, and prefix-key controls. It also adds
-session replay, fixes `less` under host tmux, and makes pause/ask gate every
-mutating agent tool. File tools and PNG views remain later prereleases.
-Install it only with the dev stream or an explicit version.
+**Development prerelease:** `v0.6.0-dev.5` adds PNG terminal views for vision
+models, sandbox-view file tools (`file_read`, `file_write`, `file_edit`,
+`file_find`, `file_search`), mouse input, and alternate-screen attach. It
+builds on `v0.6.0-dev.4`'s joint terminal and session replay. OpenCode needs
+`"codemode": false` for the sandboxer server to receive images; the generated
+snippet sets it. Install it only with the dev stream or an explicit version.
 
 ---
 
@@ -199,6 +199,41 @@ agent actions, and `ctrl-] ctrl-]` sends a literal `ctrl-]`. `--prefix-key`
 changes the prefix.
 The MCP client itself is not sandboxed yet (pairing arrives in P8): use a
 disposable directory and disable the client's own bash/edit/write tools.
+For PNG views in OpenCode, keep `"codemode": false` on the sandboxer server
+(the generated snippet sets it); Code Mode serializes tool results and drops
+images.
+
+### See a terminal the way a vision model does *(v0.6.0-dev.5, dev only)*
+
+Ask for a PNG when color, charts or layout carry the meaning that text loses:
+
+```json
+{"terminal":"main","format":"png"}
+```
+
+`terminal_view` returns the image plus a text header. Images are 8×16 px per
+cell and capped by `[mcp] max_image_bytes` (1 MB default). In OpenCode, the
+generated MCP snippet sets `"codemode": false`; without that, Code Mode
+serializes the result and the model never sees the image:
+
+```sh
+sandboxer run --mcp term
+sandboxer mcp config --last --client opencode
+```
+
+### Edit files inside the sandbox view *(v0.6.0-dev.5, dev only)*
+
+`file_read`, `file_write`, `file_edit`, `file_find` and `file_search` run in
+the session host, so visibility masks and read-only mounts apply exactly as
+they do for a sandboxed `cat`. Writes use a temp file and rename, and edits
+fail whole if the old text is missing or ambiguous:
+
+```json
+{"path":"src/main.rs","edits":[{"old":"old_name","new":"new_name"}]}
+```
+
+`file_write` and `file_edit` can be paused or approved like other agent
+actions. Prefer these tools to heredocs or host-side editors.
 
 ### Replay a captured terminal *(v0.6.0-dev.4, dev only)*
 
@@ -246,11 +281,12 @@ tool choice, so `sandbox_guide` is optional.
 This prerelease exposes `run` (exec, `tty=true`, and the shared terminal
 target), `job_read`, `job_wait`, `job_kill`, `job_list`, `terminal_list`,
 `terminal_open`, `terminal_view`, `terminal_send`, `terminal_wait`,
-`terminal_history`, `terminal_resize`, `terminal_close`, `sandbox_info` and
+`terminal_history`, `terminal_resize`, `terminal_close`, `file_read`,
+`file_write`, `file_edit`, `file_find`, `file_search`, `sandbox_info` and
 `sandbox_guide`. The same key/line/paste input drives menus, vim and nested
-tmux, and `terminal_view` works on the main terminal of any app. Prompt waits
-and terminal-target `run` are available; file tools and PNG views arrive
-later.
+tmux, and `terminal_view` works on the main terminal of any app; `format=png`
+adds a vision image, and `format=styled` shows selections that plain text
+loses. Prompt waits and terminal-target `run` are available.
 
 ### See what a run did
 
