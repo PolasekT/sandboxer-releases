@@ -237,6 +237,12 @@ sandboxer run --detach --mcp --mcp-transport http --net none -- sh -c 'sleep 360
 sandboxer mcp config --last --client claude
 ```
 
+Terminal-target runs are serialized per terminal, so parallel agent calls each
+get their own output and exit code; a marker mismatch returns `[desync]`
+instead of another command's output, and `job_read` can page a terminal
+command's own range. The MCP instructions also summarize targets, limits and
+tool choice, so `sandbox_guide` is optional.
+
 This prerelease exposes `run` (exec, `tty=true`, and the shared terminal
 target), `job_read`, `job_wait`, `job_kill`, `job_list`, `terminal_list`,
 `terminal_open`, `terminal_view`, `terminal_send`, `terminal_wait`,
