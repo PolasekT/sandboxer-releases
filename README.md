@@ -23,9 +23,11 @@ GitHub, exec audit, and the earlier secret-aware egress broker
 **Development prerelease:** `v0.6.0-dev.5` adds PNG terminal views for vision
 models, sandbox-view file tools (`file_read`, `file_write`, `file_edit`,
 `file_find`, `file_search`), mouse input, and alternate-screen attach. It
-builds on `v0.6.0-dev.4`'s joint terminal and session replay. OpenCode needs
-`"codemode": false` for the sandboxer server to receive images; the generated
-snippet sets it. Install it only with the dev stream or an explicit version.
+builds on `v0.6.0-dev.4`'s joint terminal and session replay. For native
+sandboxer tools, the generated OpenCode snippet sets `"codemode": false`;
+Code Mode also delivers PNGs as a file part but returns `null` to scripts and
+hides native tools from its search. Install it only with the dev stream or an
+explicit version.
 
 ---
 
@@ -199,9 +201,10 @@ agent actions, and `ctrl-] ctrl-]` sends a literal `ctrl-]`. `--prefix-key`
 changes the prefix.
 The MCP client itself is not sandboxed yet (pairing arrives in P8): use a
 disposable directory and disable the client's own bash/edit/write tools.
-For PNG views in OpenCode, keep `"codemode": false` on the sandboxer server
-(the generated snippet sets it); Code Mode serializes tool results and drops
-images.
+For PNG views in OpenCode, the generated snippet uses native tools
+(`"codemode": false`). Code Mode also delivers the image as a file part, but
+returns `null` to the script and hides native tools from `tools.search`; native
+calls are the predictable path for discovery and shared-terminal behavior.
 
 ### See a terminal the way a vision model does *(v0.6.0-dev.5, dev only)*
 
@@ -213,8 +216,9 @@ Ask for a PNG when color, charts or layout carry the meaning that text loses:
 
 `terminal_view` returns the image plus a text header. Images are 8×16 px per
 cell and capped by `[mcp] max_image_bytes` (1 MB default). In OpenCode, the
-generated MCP snippet sets `"codemode": false`; without that, Code Mode
-serializes the result and the model never sees the image:
+generated MCP snippet sets `"codemode": false` so sandboxer tools are native.
+Code Mode also attaches the image, but returns `null` to the script and does
+not list native tools in `tools.search`; native is the predictable path:
 
 ```sh
 sandboxer run --mcp term
