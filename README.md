@@ -235,6 +235,23 @@ and exit-code table (0 ok, 2 usage, 3 config, 5 policy, 7 not found,
 `runs/<run-id>/mcp-token` (0600) or `--mcp-token-out-fd` so it never touches
 disk.
 
+### Pair a terminal with an agent *(dev only)*
+
+Open one tmux window with a shared shell and an MCP-only OpenCode agent. The
+agent's native shell/edit/file tools and Code Mode are disabled; it works
+through the sandboxer terminal tools, and ask mode lets you approve commands.
+
+```sh
+sandboxer pair
+# or inspect without starting:
+sandboxer pair --dry-run
+sandboxer pair stop <pair-id>
+```
+
+Layouts live in `~/.config/sandboxer/layouts/*.toml`; the built-in `pair`
+layout is `term` on the left and `opencode-ei` on the right. Agent file tools
+are opt-in with `tools = "all"`. `--confinement increased` refuses pairing.
+
 ### See a terminal the way a vision model does *(v0.6.0-dev.5, dev only)*
 
 Ask for a PNG when color, charts or layout carry the meaning that text loses:
