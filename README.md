@@ -20,14 +20,13 @@ revert, pinned project trust, secret scanning, egress budgets, read-only
 GitHub, exec audit, and the earlier secret-aware egress broker
 ([what's new](#whats-new-in-v050)).
 
-**Development prerelease:** `v0.6.0-dev.7` is the verified orchestrator
-contract release, superseding `v0.6.0-dev.6` with CI verification fixes. It
-adds `run --detach --mcp --json` start, run ids/labels/idempotency, leases and
-lifetime binding, `--state-dir`, non-interactive mode with exit codes, scoped
-driver/observer tokens, and versioned run specs. It builds on
-`v0.6.0-dev.5`'s PNG terminal views, file tools, mouse input and
-alternate-screen attach. Install it only with the dev stream or an explicit
-version.
+**Development prerelease:** `v0.6.0-dev.8` adds `sandboxer pair`: one tmux
+window pairing a shared shell with an MCP-only OpenCode agent, file-backed pair
+layouts, `pair list`/`pair stop`, and repeatable `--stop-with-pid` with
+contract `1.1.0`. The agent gets a separate driver token, one loopback host
+service, and has native tools and Code Mode disabled. It builds on
+`v0.6.0-dev.7`'s orchestrator contract and `v0.6.0-dev.5`'s terminal views and
+file tools. Install it only with the dev stream or an explicit version.
 
 ---
 
@@ -206,7 +205,7 @@ For PNG views in OpenCode, the generated snippet uses native tools
 returns `null` to the script and hides native tools from `tools.search`; native
 calls are the predictable path for discovery and shared-terminal behavior.
 
-### Drive sandboxer from a program *(v0.6.0-dev.7, dev only)*
+### Drive sandboxer from a program *(v0.6.0-dev.8, dev only)*
 
 Start a detached MCP run and get one JSON object only when it is ready. Use
 the owner control socket to give an agent a scoped token; observers can read
@@ -229,13 +228,14 @@ sandboxer session renew <run-id>
 sandboxer session stop <run-id>
 ```
 
-`contract_version` is `1.0.0`; scripts should use the documented error object
+`contract_version` is `1.1.0`; scripts should use the documented error object
 and exit-code table (0 ok, 2 usage, 3 config, 5 policy, 7 not found,
-8 conflict, 9 timeout). The initial token is in
-`runs/<run-id>/mcp-token` (0600) or `--mcp-token-out-fd` so it never touches
-disk.
+8 conflict, 9 timeout). `--stop-with-pid` is repeatable (up to 64 pids; the
+run stops when any exits), and run specs can use `lifetime.stop_with_pids`.
+The initial token is in `runs/<run-id>/mcp-token` (0600) or
+`--mcp-token-out-fd` so it never touches disk.
 
-### Pair a terminal with an agent *(dev only)*
+### Pair a terminal with an agent *(v0.6.0-dev.8, dev only)*
 
 Open one tmux window with a shared shell and an MCP-only OpenCode agent. The
 agent's native shell/edit/file tools and Code Mode are disabled; it works
@@ -245,12 +245,17 @@ through the sandboxer terminal tools, and ask mode lets you approve commands.
 sandboxer pair
 # or inspect without starting:
 sandboxer pair --dry-run
+sandboxer pair list
 sandboxer pair stop <pair-id>
 ```
 
 Layouts live in `~/.config/sandboxer/layouts/*.toml`; the built-in `pair`
 layout is `term` on the left and `opencode-ei` on the right. Agent file tools
 are opt-in with `tools = "all"`. `--confinement increased` refuses pairing.
+Closing only the agent pane stops the agent and removes its runtime token; the
+human terminal keeps running. The agent gets a separate driver token and one
+loopback host service for the MCP port; MCP auth failures are logged without
+the token.
 
 ### See a terminal the way a vision model does *(v0.6.0-dev.5, dev only)*
 
