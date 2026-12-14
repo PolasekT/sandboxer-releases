@@ -20,12 +20,14 @@ revert, pinned project trust, secret scanning, egress budgets, read-only
 GitHub, exec audit, and the earlier secret-aware egress broker
 ([what's new](#whats-new-in-v050)).
 
-**Development prerelease:** `v0.6.0-dev.6` adds the orchestrator contract:
-`run --detach --mcp --json` start, run ids/labels/idempotency, leases and
+**Development prerelease:** `v0.6.0-dev.7` is the verified orchestrator
+contract release, superseding `v0.6.0-dev.6` with CI verification fixes. It
+adds `run --detach --mcp --json` start, run ids/labels/idempotency, leases and
 lifetime binding, `--state-dir`, non-interactive mode with exit codes, scoped
-driver/observer tokens, and versioned run specs. It builds on `v0.6.0-dev.5`'s
-PNG terminal views, file tools, mouse input and alternate-screen attach.
-Install it only with the dev stream or an explicit version.
+driver/observer tokens, and versioned run specs. It builds on
+`v0.6.0-dev.5`'s PNG terminal views, file tools, mouse input and
+alternate-screen attach. Install it only with the dev stream or an explicit
+version.
 
 ---
 
@@ -204,7 +206,7 @@ For PNG views in OpenCode, the generated snippet uses native tools
 returns `null` to the script and hides native tools from `tools.search`; native
 calls are the predictable path for discovery and shared-terminal behavior.
 
-### Drive sandboxer from a program *(v0.6.0-dev.6, dev only)*
+### Drive sandboxer from a program *(v0.6.0-dev.7, dev only)*
 
 Start a detached MCP run and get one JSON object only when it is ready. Use
 the owner control socket to give an agent a scoped token; observers can read
