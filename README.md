@@ -20,14 +20,12 @@ revert, pinned project trust, secret scanning, egress budgets, read-only
 GitHub, exec audit, and the earlier secret-aware egress broker
 ([what's new](#whats-new-in-v050)).
 
-**Development prerelease:** `v0.6.0-dev.5` adds PNG terminal views for vision
-models, sandbox-view file tools (`file_read`, `file_write`, `file_edit`,
-`file_find`, `file_search`), mouse input, and alternate-screen attach. It
-builds on `v0.6.0-dev.4`'s joint terminal and session replay. For native
-sandboxer tools, the generated OpenCode snippet sets `"codemode": false`;
-Code Mode also delivers PNGs as a file part but returns `null` to scripts and
-hides native tools from its search. Install it only with the dev stream or an
-explicit version.
+**Development prerelease:** `v0.6.0-dev.6` adds the orchestrator contract:
+`run --detach --mcp --json` start, run ids/labels/idempotency, leases and
+lifetime binding, `--state-dir`, non-interactive mode with exit codes, scoped
+driver/observer tokens, and versioned run specs. It builds on `v0.6.0-dev.5`'s
+PNG terminal views, file tools, mouse input and alternate-screen attach.
+Install it only with the dev stream or an explicit version.
 
 ---
 
@@ -205,6 +203,35 @@ For PNG views in OpenCode, the generated snippet uses native tools
 (`"codemode": false`). Code Mode also delivers the image as a file part, but
 returns `null` to the script and hides native tools from `tools.search`; native
 calls are the predictable path for discovery and shared-terminal behavior.
+
+### Drive sandboxer from a program *(v0.6.0-dev.6, dev only)*
+
+Start a detached MCP run and get one JSON object only when it is ready. Use
+the owner control socket to give an agent a scoped token; observers can read
+screens and files but cannot run commands, write files or cancel jobs.
+
+```toml
+# run.toml
+spec_version = 1
+app = "opencode"
+network = "none"
+[lifetime]
+lease = "10m"
+```
+
+```sh
+sandboxer run --spec run.toml --detach --mcp --json > start.json
+sandboxer mcp token add --run <run-id> --scope observer --name audit \
+  --out audit.token
+sandboxer session renew <run-id>
+sandboxer session stop <run-id>
+```
+
+`contract_version` is `1.0.0`; scripts should use the documented error object
+and exit-code table (0 ok, 2 usage, 3 config, 5 policy, 7 not found,
+8 conflict, 9 timeout). The initial token is in
+`runs/<run-id>/mcp-token` (0600) or `--mcp-token-out-fd` so it never touches
+disk.
 
 ### See a terminal the way a vision model does *(v0.6.0-dev.5, dev only)*
 
