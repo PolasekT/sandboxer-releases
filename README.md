@@ -21,8 +21,8 @@ GitHub, exec audit, and the earlier secret-aware egress broker
 ([what's new](#whats-new-in-v050)).
 
 **Development prerelease:** `v0.6.0-dev.9` is the re-cut of `v0.6.0-dev.8`
-with test-only CI fixes (unique tmux sessions and a fake OpenCode binary);
-the binary is unchanged. It adds
+with test-only CI fixes (unique tmux sessions, a fake OpenCode binary and a
+credential-free agent fixture); the binary is unchanged. It adds
 `sandboxer pair`: one tmux window pairing a shared shell with an MCP-only
 OpenCode agent, file-backed pair layouts, `pair list`/`pair stop`, and
 repeatable `--stop-with-pid` with contract `1.1.0`. The agent gets a separate
