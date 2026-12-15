@@ -20,13 +20,15 @@ revert, pinned project trust, secret scanning, egress budgets, read-only
 GitHub, exec audit, and the earlier secret-aware egress broker
 ([what's new](#whats-new-in-v050)).
 
-**Development prerelease:** `v0.6.0-dev.8` adds `sandboxer pair`: one tmux
-window pairing a shared shell with an MCP-only OpenCode agent, file-backed pair
-layouts, `pair list`/`pair stop`, and repeatable `--stop-with-pid` with
-contract `1.1.0`. The agent gets a separate driver token, one loopback host
-service, and has native tools and Code Mode disabled. It builds on
-`v0.6.0-dev.7`'s orchestrator contract and `v0.6.0-dev.5`'s terminal views and
-file tools. Install it only with the dev stream or an explicit version.
+**Development prerelease:** `v0.6.0-dev.9` is the re-cut of `v0.6.0-dev.8`
+with parallel pair-test isolation only; the binary is unchanged. It adds
+`sandboxer pair`: one tmux window pairing a shared shell with an MCP-only
+OpenCode agent, file-backed pair layouts, `pair list`/`pair stop`, and
+repeatable `--stop-with-pid` with contract `1.1.0`. The agent gets a separate
+driver token, one loopback host service, and has native tools and Code Mode
+disabled. It builds on `v0.6.0-dev.7`'s orchestrator contract and
+`v0.6.0-dev.5`'s terminal views and file tools. Install it only with the dev
+stream or an explicit version.
 
 ---
 
@@ -205,7 +207,7 @@ For PNG views in OpenCode, the generated snippet uses native tools
 returns `null` to the script and hides native tools from `tools.search`; native
 calls are the predictable path for discovery and shared-terminal behavior.
 
-### Drive sandboxer from a program *(v0.6.0-dev.8, dev only)*
+### Drive sandboxer from a program *(v0.6.0-dev.9, dev only)*
 
 Start a detached MCP run and get one JSON object only when it is ready. Use
 the owner control socket to give an agent a scoped token; observers can read
@@ -235,7 +237,7 @@ run stops when any exits), and run specs can use `lifetime.stop_with_pids`.
 The initial token is in `runs/<run-id>/mcp-token` (0600) or
 `--mcp-token-out-fd` so it never touches disk.
 
-### Pair a terminal with an agent *(v0.6.0-dev.8, dev only)*
+### Pair a terminal with an agent *(v0.6.0-dev.9, dev only)*
 
 Open one tmux window with a shared shell and an MCP-only OpenCode agent. The
 agent's native shell/edit/file tools and Code Mode are disabled; it works
