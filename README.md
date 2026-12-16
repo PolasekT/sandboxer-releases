@@ -20,18 +20,20 @@ revert, pinned project trust, secret scanning, egress budgets, read-only
 GitHub, exec audit, and the earlier secret-aware egress broker
 ([what's new](#whats-new-in-v050)).
 
-**Development prerelease:** `v0.6.0-dev.11` is the follow-up to
-`v0.6.0-dev.10`, fixing an immediate-exit detached-run startup race that failed
-the `v0.6.0-dev.10` tag CI; use dev.11. It carries the headless orchestrator
-surface with contract `1.2.0`: a supervisor event stream, external approvals,
-live/final usage, run outcomes with `--result-file`, split exec streams,
-`overlay diff --json`, `GET /health`, the published tool contract, bundled
-builds, and egress under the supervisor. It also adds `patch --last`, makes
-`sandboxer pair start` explicit, and fixes `pair` typing attach commands into
-host shell history. It builds on `v0.6.0-dev.9`'s `sandboxer pair`: one tmux
-window pairing a shared shell with an MCP-only OpenCode agent, file-backed pair
-layouts, `pair list`/`pair stop`, and repeatable `--stop-with-pid`. Install it
-only with the dev stream or an explicit version.
+**Development prerelease:** `v0.6.0-dev.12` is the follow-up to
+`v0.6.0-dev.11`, fixing the immediate-exit detached-run endpoint-wait race
+that failed the `v0.6.0-dev.11` tag CI; it also includes the `v0.6.0-dev.11`
+`ready.json`/final-record fix. Use dev.12. It carries the headless
+orchestrator surface with contract `1.2.0`: a supervisor event stream,
+external approvals, live/final usage, run outcomes with `--result-file`, split
+exec streams, `overlay diff --json`, `GET /health`, the published tool
+contract, bundled builds, and egress under the supervisor. It also adds
+`patch --last`, makes `sandboxer pair start` explicit, and fixes `pair` typing
+attach commands into host shell history. It builds on `v0.6.0-dev.9`'s
+`sandboxer pair`: one tmux window pairing a shared shell with an MCP-only
+OpenCode agent, file-backed pair layouts, `pair list`/`pair stop`, and
+repeatable `--stop-with-pid`. Install it only with the dev stream or an
+explicit version.
 
 ---
 
@@ -211,7 +213,7 @@ For PNG views in OpenCode, the generated snippet uses native tools
 returns `null` to the script and hides native tools from `tools.search`; native
 calls are the predictable path for discovery and shared-terminal behavior.
 
-### Drive sandboxer from a program *(v0.6.0-dev.11, dev only)*
+### Drive sandboxer from a program *(v0.6.0-dev.12, dev only)*
 
 Start a detached MCP run and get one JSON object only when it is ready. Use
 the owner control socket to give an agent a scoped token; observers can read
@@ -246,7 +248,7 @@ listener needs no token and returns only `ok` and `contract_version`; bundled
 builds report `bundled` and refuse `upgrade` with a pointer to the host
 program.
 
-### Follow a detached run and answer approvals *(v0.6.0-dev.11, dev only)*
+### Follow a detached run and answer approvals *(v0.6.0-dev.12, dev only)*
 
 Read resumable, value-free events from a `--detach` run, answer an ask
 approval over the owner control socket, and inspect live or final usage:
@@ -262,7 +264,7 @@ The first approval answer wins; `approval.resolved` reports
 `denied_by_user`. No MCP tool can approve, and observer tokens cannot resolve
 approvals.
 
-### Get a run result and split streams *(v0.6.0-dev.11, dev only)*
+### Get a run result and split streams *(v0.6.0-dev.12, dev only)*
 
 Write the final structured outcome to a 0600 file, and ask the MCP `run` tool
 for separate stdout/stderr buffers when you need to read them independently:
@@ -276,7 +278,7 @@ The outcome includes `payload_exit_code`, `signal`, `reason`, `duration_ms`
 and usage; `job_read` accepts `stream: "stdout"` or `"stderr"` for jobs
 started with `streams: "separate"`.
 
-### Pair a terminal with an agent *(v0.6.0-dev.11, dev only)*
+### Pair a terminal with an agent *(v0.6.0-dev.12, dev only)*
 
 Open one tmux window with a shared shell and an MCP-only OpenCode agent. The
 agent's native shell/edit/file tools and Code Mode are disabled; it works
