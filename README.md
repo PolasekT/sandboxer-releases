@@ -526,64 +526,27 @@ An interactive run prompts for it, hidden, when the file is empty.
 
 ## What's new in v0.6.0
 
-**Give agents a sandboxed terminal.** `sandboxer run --mcp term` opens a shared
-shell that you and an MCP agent drive together; native OpenCode/Claude clients,
-headless agents, and TUIs all work through the same control plane:
+**Give agents a shared terminal.** `--mcp` exposes terminal, job, and file tools to OpenCode, Claude, or a headless client; `pair start` opens a shared `term` shell beside an MCP-only agent in tmux.
 
 ```sh
 sandboxer run --mcp term
-sandboxer mcp connect --last --workspace .
 sandboxer pair start
 ```
 
-The MCP surface includes exec and terminal targets, `job_*` paging and
-cancellation, terminal views (text, styled, and PNG for vision models),
-`terminal_send` key/paste/mouse input, `terminal_history`, `file_read`/
-`file_write`/`file_edit`/`file_find`/`file_search`, and `sandbox_info`/
-`sandbox_guide`. Streamable HTTP is opt-in; `mcp config` prints ready client
-snippets. `pair start` opens a tmux window with a shared `term` and an
-MCP-only agent, uses a separate driver token, and stops both sides cleanly.
+**Drive sandboxer from a program.** Contract 1.3.0 adds JSON starts, run specs, scoped tokens, lifetime controls, a value-free event stream, external approvals, usage and outcomes, split streams, and `/health`.
 
-**Drive sandboxer from a program.** Contract `1.3.0` adds JSON starts
-(`run --detach --mcp --json`), run specs, stable run IDs and idempotency keys,
-labels, scoped driver/observer tokens, lifetime controls, a value-free event
-stream (`session events`), external approvals (`sandboxer approve`), usage and
-outcomes (`session usage`, `session show`, `--result-file`), split streams,
-`GET /health`, `overlay diff --json`, `--state-dir`, and non-interactive exit
-codes. Bundled builds report `bundled` and refuse `upgrade`.
+```sh
+sandboxer run --spec run.toml --detach --mcp --json > start.json
+sandboxer approve <run-id> 1 allow
+```
 
-**Toolchain layers and secret-aware workspace handling.** Built-in layers
-(`rust`, `node`, `python`, `chromium`) load from the binary and add offline
-toolchains without exposing `$HOME`; schema-2 layers support read-only host
-paths, credential masks, per-run overlays, and opt-in `:cache` volumes:
+**Use host toolchains safely.** Built-in layers add offline Rust, Node, Python, and Chromium without exposing `$HOME`; schema-2 layers add credential masks, read-only host paths, and opt-in cache volumes, while secret-file reporting and allowlisting surface risky workspace files.
 
 ```sh
 sandboxer run --net none --layer rust -- cargo test --offline
 ```
 
-Secret-looking workspace files are reported with actions (`warned`, `masked`,
-`allowed`) in the record, report, JSON start, and events, with an allowlist
-and a CLI override; known provider/file secrets and the pair token are
-redacted from activity and reports.
-
-**Release and platform work.** Push CI runs non-instrumented tests on every
-branch, coverage is a separate master-only workflow, and the release workflow
-builds both x86_64 and aarch64 musl binaries natively (the stable aarch64
-smoke runs `version --json` and `config validate`). `upgrade --rollback`
-restores the previous binary and matching config backup. Shell completions and
-hierarchical man pages cover the MCP and pair subcommands. `/proc` metadata,
-exec-surface tripwires, Landlock scoping, egress budgets, and the secret-aware
-egress broker from v0.5.0 remain.
-
-**Limits.** Foreground runs have no event stream; terminal markers are an
-accident guard, not a security boundary; the human and agent share one PTY
-size and history; same-UID processes can reach owner sockets; package caches
-exposed by toolchain layers can contain private packages; `sandboxer cp` and
-a Go layer are not built; push CI is about 7 minutes; the GitHub ARM runner has
-no bwrap/userns for the sandbox smoke.
-
-Full notes for every release are on the
-[Releases page](https://github.com/PolasekT/sandboxer-releases/releases).
+The full surface and accepted limits are in the usage docs.
 ---
 
 ## Upgrade
