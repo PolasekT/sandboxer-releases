@@ -20,20 +20,19 @@ revert, pinned project trust, secret scanning, egress budgets, read-only
 GitHub, exec audit, and the earlier secret-aware egress broker
 ([what's new](#whats-new-in-v050)).
 
-**Development prerelease:** `v0.6.0-dev.13` is the follow-up to
-`v0.6.0-dev.12`, fixing the foreground `session logs --follow` stale-record
-race that failed the `v0.6.0-dev.12` tag CI; it also includes the earlier
-immediate-exit detached-run fixes. Use dev.13. It carries the headless
-orchestrator surface with contract `1.2.0`: a supervisor event stream,
-external approvals, live/final usage, run outcomes with `--result-file`, split
-exec streams, `overlay diff --json`, `GET /health`, the published tool
-contract, bundled builds, and egress under the supervisor. It also adds
-`patch --last`, makes `sandboxer pair start` explicit, and fixes `pair` typing
-attach commands into host shell history. It builds on `v0.6.0-dev.9`'s
-`sandboxer pair`: one tmux window pairing a shared shell with an MCP-only
-OpenCode agent, file-backed pair layouts, `pair list`/`pair stop`, and
-repeatable `--stop-with-pid`. Install it only with the dev stream or an
-explicit version.
+**Development prerelease:** `v0.6.0-dev.14` is the follow-up to
+`v0.6.0-dev.13`. It adds offline toolchain layers for Rust, Node, and Python
+(`--layer rust|node|python`, with `:cache` volumes), schema-2 `host-ro` layer
+paths with credential masks, secret-file reporting with an allowlist, and
+`upgrade --rollback`, with contract `1.3.0` (`secret_files`, `layer list
+--json`). Built-in layers now load from the binary instead of generated user
+copies, and migrations avoid keys older binaries reject. It also carries all
+dev.13 headless orchestration features: the supervisor event stream, external
+approvals, live/final usage, run outcomes with `--result-file`, split exec
+streams, `overlay diff --json`, `GET /health`, the published tool contract,
+bundled builds, egress under the supervisor, `patch --last`, explicit
+`sandboxer pair start`, and `sandboxer pair`. Install it only with the dev
+stream or an explicit version.
 
 ---
 
@@ -146,6 +145,20 @@ host-executed files unless you pass `--force`.
 ```sh
 sandboxer run --net none -- pytest -q
 ```
+
+### Run tests offline with my Rust, Node or Python toolchain *(v0.6.0-dev.14, dev only)*
+
+```sh
+sandboxer layer list
+sandboxer run --net none --layer rust -- cargo test --offline
+sandboxer run --net none --layer node -- npm ci --offline
+sandboxer run --net none --layer python -- uv run --offline python main.py
+```
+
+Layers expose read-only host toolchains and keep credential files such as
+`~/.cargo/credentials.toml`, `~/.npmrc`, and `~/.pypirc` masked. Add `:cache`
+(for example `--layer rust:cache`) to persist a writable package cache for the
+project.
 
 ### Allow one more service or host
 
