@@ -146,7 +146,7 @@ host-executed files unless you pass `--force`.
 sandboxer run --net none -- pytest -q
 ```
 
-### Run tests offline with my Rust, Node or Python toolchain *(v0.6.0-dev.14, dev only)*
+### Run tests offline with my Rust, Node or Python toolchain *(v0.6.0)*
 
 ```sh
 sandboxer layer list
@@ -200,7 +200,7 @@ sandboxer session attach <run-id>
 sandboxer session stop <run-id>
 ```
 
-### Share one terminal with an agent *(v0.6.0-dev.4, dev only)*
+### Share one terminal with an agent *(v0.6.0)*
 
 Start `term` with MCP. You get an interactive bash; the agent's commands are
 typed into that same prompt, so you can watch and interrupt real work:
@@ -226,7 +226,7 @@ For PNG views in OpenCode, the generated snippet uses native tools
 returns `null` to the script and hides native tools from `tools.search`; native
 calls are the predictable path for discovery and shared-terminal behavior.
 
-### Drive sandboxer from a program *(v0.6.0-dev.13, dev only)*
+### Drive sandboxer from a program *(v0.6.0)*
 
 Start a detached MCP run and get one JSON object only when it is ready. Use
 the owner control socket to give an agent a scoped token; observers can read
@@ -251,7 +251,7 @@ sandboxer session renew <run-id>
 sandboxer session stop <run-id>
 ```
 
-`contract_version` is `1.2.0`; scripts should use the documented error object
+`contract_version` is `1.3.0`; scripts should use the documented error object
 and exit-code table (0 ok, 2 usage, 3 config, 5 policy, 7 not found,
 8 conflict, 9 timeout). `--stop-with-pid` is repeatable (up to 64 pids; the
 run stops when any exits), and run specs can use `lifetime.stop_with_pids`.
@@ -259,9 +259,19 @@ The initial token is in `runs/<run-id>/mcp-token` (0600) or
 `--mcp-token-out-fd` so it never touches disk. `GET /health` on the HTTP
 listener needs no token and returns only `ok` and `contract_version`; bundled
 builds report `bundled` and refuse `upgrade` with a pointer to the host
-program.
+program. A minimal three-line orchestrator loop can start a detached JSON run,
+read events, approve an ask, and inspect the outcome:
 
-### Follow a detached run and answer approvals *(v0.6.0-dev.13, dev only)*
+```sh
+sandboxer run --spec run.toml --detach --mcp --json > start.json
+sandboxer session events <run-id> --json --follow
+sandboxer approve <run-id> 1 allow
+```
+
+Add `--result-file out.json` when starting to receive the final
+`payload_exit_code`, `signal`, `reason`, `duration_ms`, and usage object.
+
+### Follow a detached run and answer approvals *(v0.6.0)*
 
 Read resumable, value-free events from a `--detach` run, answer an ask
 approval over the owner control socket, and inspect live or final usage:
@@ -277,7 +287,7 @@ The first approval answer wins; `approval.resolved` reports
 `denied_by_user`. No MCP tool can approve, and observer tokens cannot resolve
 approvals.
 
-### Get a run result and split streams *(v0.6.0-dev.13, dev only)*
+### Get a run result and split streams *(v0.6.0)*
 
 Write the final structured outcome to a 0600 file, and ask the MCP `run` tool
 for separate stdout/stderr buffers when you need to read them independently:
@@ -291,7 +301,7 @@ The outcome includes `payload_exit_code`, `signal`, `reason`, `duration_ms`
 and usage; `job_read` accepts `stream: "stdout"` or `"stderr"` for jobs
 started with `streams: "separate"`.
 
-### Pair a terminal with an agent *(v0.6.0-dev.13, dev only)*
+### Pair a terminal with an agent *(v0.6.0)*
 
 Open one tmux window with a shared shell and an MCP-only OpenCode agent. The
 agent's native shell/edit/file tools and Code Mode are disabled; it works
@@ -315,7 +325,7 @@ human terminal keeps running. The agent gets a separate driver token and one
 loopback host service for the MCP port; MCP auth failures are logged without
 the token. Bare `sandboxer pair` prints help and starts nothing.
 
-### See a terminal the way a vision model does *(v0.6.0-dev.5, dev only)*
+### See a terminal the way a vision model does *(v0.6.0)*
 
 Ask for a PNG when color, charts or layout carry the meaning that text loses:
 
@@ -334,7 +344,7 @@ sandboxer run --mcp term
 sandboxer mcp config --last --client opencode
 ```
 
-### Edit files inside the sandbox view *(v0.6.0-dev.5, dev only)*
+### Edit files inside the sandbox view *(v0.6.0)*
 
 `file_read`, `file_write`, `file_edit`, `file_find` and `file_search` run in
 the session host, so visibility masks and read-only mounts apply exactly as
@@ -348,7 +358,7 @@ fail whole if the old text is missing or ambiguous:
 `file_write` and `file_edit` can be paused or approved like other agent
 actions. Prefer these tools to heredocs or host-side editors.
 
-### Replay a captured terminal *(v0.6.0-dev.4, dev only)*
+### Replay a captured terminal *(v0.6.0)*
 
 Recordings are retained with the run and export to asciicast:
 
@@ -366,7 +376,7 @@ recording and prints which one.
 The export is mode 0600 and contains everything the terminal showed, including
 secrets. `--speed` and `--idle-limit` adjust playback.
 
-### Drive the sandbox from an MCP client *(v0.6.0-dev.4, dev only)*
+### Drive the sandbox from an MCP client *(v0.6.0)*
 
 Start a private MCP run and print the Claude Code snippet. Stdio keeps the
 socket `0600` under `$XDG_RUNTIME_DIR/sandboxer`:
@@ -514,43 +524,66 @@ An interactive run prompts for it, hidden, when the file is empty.
 
 ---
 
-## What's new in v0.5.0
+## What's new in v0.6.0
 
-**See and undo what read-write runs changed.** The exec-surface tripwire flags
-auto-exec files (git hooks/config, `.envrc`, editor tasks), lists changed files
-and denied requests, and `session revert-exec` restores them:
-
-```sh
-sandboxer session revert-exec <run-id> --dry-run
-sandboxer session revert-exec <run-id> --yes
-```
-
-**Pin project trust and scan for secrets.** `sandboxer trust` binds
-`.sandboxer/` to its content hash; edits require review. Launch-time secret
-scan warns or masks dotenv files, keys, credentials, and high-confidence token
-shapes.
-
-**Control egress.** Cap uploads per run and use the read-only GitHub service:
+**Give agents a sandboxed terminal.** `sandboxer run --mcp term` opens a shared
+shell that you and an MCP agent drive together; native OpenCode/Claude clients,
+headless agents, and TUIs all work through the same control plane:
 
 ```sh
-sandboxer run opencode --egress-budget 200MB
-sandboxer run opencode --service github-read
+sandboxer run --mcp term
+sandboxer mcp connect --last --workspace .
+sandboxer pair start
 ```
 
-The v0.4.0 secret-aware egress broker remains available:
+The MCP surface includes exec and terminal targets, `job_*` paging and
+cancellation, terminal views (text, styled, and PNG for vision models),
+`terminal_send` key/paste/mouse input, `terminal_history`, `file_read`/
+`file_write`/`file_edit`/`file_find`/`file_search`, and `sandbox_info`/
+`sandbox_guide`. Streamable HTTP is opt-in; `mcp config` prints ready client
+snippets. `pair start` opens a tmux window with a shared `term` and an
+MCP-only agent, uses a separate driver token, and stops both sides cleanly.
+
+**Drive sandboxer from a program.** Contract `1.3.0` adds JSON starts
+(`run --detach --mcp --json`), run specs, stable run IDs and idempotency keys,
+labels, scoped driver/observer tokens, lifetime controls, a value-free event
+stream (`session events`), external approvals (`sandboxer approve`), usage and
+outcomes (`session usage`, `session show`, `--result-file`), split streams,
+`GET /health`, `overlay diff --json`, `--state-dir`, and non-interactive exit
+codes. Bundled builds report `bundled` and refuse `upgrade`.
+
+**Toolchain layers and secret-aware workspace handling.** Built-in layers
+(`rust`, `node`, `python`, `chromium`) load from the binary and add offline
+toolchains without exposing `$HOME`; schema-2 layers support read-only host
+paths, credential masks, per-run overlays, and opt-in `:cache` volumes:
 
 ```sh
-sandboxer run --egress standard opencode
+sandboxer run --net none --layer rust -- cargo test --offline
 ```
 
-**Audit and inspect.** `--exec-audit` records executed programs; `run --explain`
-shows plan changes since the last run. Security hardening adds LAN-neighbour
-blocking, Landlock abstract-socket scoping, a terminal output filter,
-non-dumpable credential holders, and loud cgroup degradation.
+Secret-looking workspace files are reported with actions (`warned`, `masked`,
+`allowed`) in the record, report, JSON start, and events, with an allowlist
+and a CLI override; known provider/file secrets and the pair token are
+redacted from activity and reports.
+
+**Release and platform work.** Push CI runs non-instrumented tests on every
+branch, coverage is a separate master-only workflow, and the release workflow
+builds both x86_64 and aarch64 musl binaries natively (the stable aarch64
+smoke runs `version --json` and `config validate`). `upgrade --rollback`
+restores the previous binary and matching config backup. Shell completions and
+hierarchical man pages cover the MCP and pair subcommands. `/proc` metadata,
+exec-surface tripwires, Landlock scoping, egress budgets, and the secret-aware
+egress broker from v0.5.0 remain.
+
+**Limits.** Foreground runs have no event stream; terminal markers are an
+accident guard, not a security boundary; the human and agent share one PTY
+size and history; same-UID processes can reach owner sockets; package caches
+exposed by toolchain layers can contain private packages; `sandboxer cp` and
+a Go layer are not built; push CI is about 7 minutes; the GitHub ARM runner has
+no bwrap/userns for the sandbox smoke.
 
 Full notes for every release are on the
 [Releases page](https://github.com/PolasekT/sandboxer-releases/releases).
-
 ---
 
 ## Upgrade
