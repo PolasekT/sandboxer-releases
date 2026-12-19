@@ -15,24 +15,10 @@ root, no daemon and no container images.
 This repository hosts the release binaries and the installer. The source
 repository is private.
 
-**Current stable release:** `v0.5.0`. It adds exec-surface tripwires and
-revert, pinned project trust, secret scanning, egress budgets, read-only
-GitHub, exec audit, and the earlier secret-aware egress broker
-([what's new](#whats-new-in-v050)).
-
-**Development prerelease:** `v0.6.0-dev.14` is the follow-up to
-`v0.6.0-dev.13`. It adds offline toolchain layers for Rust, Node, and Python
-(`--layer rust|node|python`, with `:cache` volumes), schema-2 `host-ro` layer
-paths with credential masks, secret-file reporting with an allowlist, and
-`upgrade --rollback`, with contract `1.3.0` (`secret_files`, `layer list
---json`). Built-in layers now load from the binary instead of generated user
-copies, and migrations avoid keys older binaries reject. It also carries all
-dev.13 headless orchestration features: the supervisor event stream, external
-approvals, live/final usage, run outcomes with `--result-file`, split exec
-streams, `overlay diff --json`, `GET /health`, the published tool contract,
-bundled builds, egress under the supervisor, `patch --last`, explicit
-`sandboxer pair start`, and `sandboxer pair`. Install it only with the dev
-stream or an explicit version.
+**Current stable release:** `v0.6.0`. It adds a shared terminal and MCP
+control plane, `sandboxer pair`, offline toolchain layers, secret-file
+reporting, and orchestration contract `1.3.0`
+([what's new](#whats-new-in-v060)).
 
 ---
 
@@ -75,7 +61,7 @@ curl -fsSL https://raw.githubusercontent.com/PolasekT/sandboxer-releases/master/
 
 # A specific version
 curl -fsSL https://raw.githubusercontent.com/PolasekT/sandboxer-releases/master/install.sh |
-  SANDBOXER_VERSION=v0.5.0 bash
+  SANDBOXER_VERSION=v0.6.0 bash
 ```
 
 </details>
@@ -547,6 +533,7 @@ sandboxer run --net none --layer rust -- cargo test --offline
 ```
 
 The full surface and accepted limits are in the usage docs.
+
 ---
 
 ## Upgrade
@@ -554,7 +541,7 @@ The full surface and accepted limits are in the usage docs.
 ```sh
 sandboxer upgrade --check
 sandboxer upgrade                     # follows the stream you installed from
-sandboxer upgrade --version v0.5.0    # go to a specific version
+sandboxer upgrade --version v0.6.0    # go to a specific version
 sandboxer upgrade --stream dev        # switch to development prereleases
 ```
 
@@ -564,7 +551,7 @@ swap the binary atomically, and keep the previous binary for rollback.
 ### Verify a release by hand
 
 ```sh
-tag=v0.5.0
+tag=v0.6.0
 base="https://github.com/PolasekT/sandboxer-releases/releases/download/$tag"
 curl -fsSLO "$base/SHA256SUMS"
 curl -fsSLO "$base/SHA256SUMS.sig"
