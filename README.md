@@ -20,6 +20,13 @@ control plane, `sandboxer pair`, offline toolchain layers, secret-file
 reporting, and orchestration contract `1.3.0`
 ([what's new](#whats-new-in-v060)).
 
+**Development prerelease:** `v0.7.0-dev.1` adds caller secret files/env,
+protected workspace paths (with protected ancestors), adapter app config,
+expected denials, JSONL audit output, the versioned run-directory layout with
+no secrets at rest, and `opencode-local` for local OpenAI-compatible model
+servers, with contract `1.4.0`. Install it with the dev stream or an explicit
+version.
+
 ---
 
 ## Install
@@ -180,6 +187,18 @@ sandboxer session stop <run-id>
 ```
 
 ### Working with agents
+
+#### Run an agent on my local model
+
+`opencode-local` points OpenCode at an OpenAI-compatible server on your
+loopback (llama.cpp, vLLM, Ollama) and forwards only that port. It has no
+internet, and its config stays in the environment, not on disk. The model is
+auto-selected when the server serves exactly one; otherwise pass `--local-model`.
+
+```sh
+sandboxer run opencode-local --local-url http://127.0.0.1:11434/v1
+sandboxer run opencode-local --local-model qwen3-coder --local-context 32768 --local-output 8192
+```
 
 #### Pair my shell with an agent
 
