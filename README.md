@@ -20,12 +20,15 @@ control plane, `sandboxer pair`, offline toolchain layers, secret-file
 reporting, and orchestration contract `1.3.0`
 ([what's new](#whats-new-in-v060)).
 
-**Development prerelease:** `v0.7.0-dev.2` adds terminal state detection and
-live vim/Neovim buffer editing in `pair` and `term` (edit the file the human
-has open, with one-key undo), on top of `v0.7.0-dev.1`'s caller secret
-files/env, protected workspace paths, `opencode-local`, the versioned
-run-directory layout with no secrets at rest, and contract `1.5.0`. Install it
-with the dev stream or an explicit version.
+**Development prerelease:** `v0.7.0-dev.3` fixes the vim/pair findings from
+the `v0.7.0-dev.2` DF check: editor busy and `you: in vim` presence, `pair
+stop` leaving the user's own tmux pane alone, and terminal restore on every
+attach exit path, on top of terminal state detection and live vim/Neovim
+buffer editing in `pair` and `term` (edit the file the human has open, with
+one-key undo), plus `v0.7.0-dev.1`'s caller secret files/env, protected
+workspace paths, `opencode-local`, and the versioned run-directory layout with
+no secrets at rest, with contract `1.5.0`. Install it with the dev stream or
+an explicit version.
 
 ---
 
