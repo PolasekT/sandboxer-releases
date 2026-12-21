@@ -20,15 +20,16 @@ control plane, `sandboxer pair`, offline toolchain layers, secret-file
 reporting, and orchestration contract `1.3.0`
 ([what's new](#whats-new-in-v060)).
 
-**Development prerelease:** `v0.7.0-dev.3` fixes the vim/pair findings from
-the `v0.7.0-dev.2` DF check: editor busy and `you: in vim` presence, `pair
-stop` leaving the user's own tmux pane alone, and terminal restore on every
-attach exit path, on top of terminal state detection and live vim/Neovim
-buffer editing in `pair` and `term` (edit the file the human has open, with
-one-key undo), plus `v0.7.0-dev.1`'s caller secret files/env, protected
-workspace paths, `opencode-local`, and the versioned run-directory layout with
-no secrets at rest, with contract `1.5.0`. Install it with the dev stream or
-an explicit version.
+**Development prerelease:** `v0.7.0-dev.4` adds agent control: start a
+sandboxed OpenCode agent with `--agent-api` and talk to it over a private
+0600 socket with `sandboxer agent send|messages|sessions|abort|api` (contract
+`1.6.0`). It includes the V3.1 fixes (executing sessions count as activity,
+TUI permission prompts are left to the human, waits page long sessions, events
+are rate-limited, early server exits fail fast) and the advisory-approvals
+note. It builds on `v0.7.0-dev.3`'s vim/pair fixes and `v0.7.0-dev.1`'s
+caller secret files/env, protected workspace paths, `opencode-local`, and
+versioned run-directory layout. Install it with the dev stream or an explicit
+version.
 
 ---
 
@@ -249,8 +250,11 @@ sandboxer agent abort <run-id>
 
 Add `--agent-api` without `--detach` to start the TUI attached to the same
 session. The socket path, session id and a send example are printed on stderr.
-Permission prompts appear as `agent.permission` / `approval.pending` events;
-answer them with `sandboxer approve <run-id> <id> allow|deny`.
+Permission prompts appear as `agent.permission` / `approval.pending` events
+and answer with `sandboxer approve <run-id> <id> allow|deny` or the attach
+hotkeys; they are advisory (the agent can read its loopback password and
+answer its own requests), while mounts, network policy and the MCP ask gate
+remain enforced.
 
 #### Give my own MCP client a sandboxed terminal
 
