@@ -232,6 +232,26 @@ sandboxer pair start
 
 Approve the edit with `ctrl-] y` in the term pane.
 
+#### Keep an agent running and talk to it
+
+Start a detached OpenCode agent that exposes a narrow, host-only API on a 0600
+socket. Send prompts from the CLI or code, wait for the answer, read messages,
+and keep one session so follow-ups share context. Prompt text and responses
+never enter events or activity.
+
+```sh
+sandboxer run opencode-ei --detach --agent-api --json
+sandboxer agent send <run-id> "Run the tests and summarize failures" --wait --timeout 10m
+sandboxer agent messages <run-id> --json
+sandboxer agent send <run-id> "Now fix the first failure" --wait
+sandboxer agent abort <run-id>
+```
+
+Add `--agent-api` without `--detach` to start the TUI attached to the same
+session. The socket path, session id and a send example are printed on stderr.
+Permission prompts appear as `agent.permission` / `approval.pending` events;
+answer them with `sandboxer approve <run-id> <id> allow|deny`.
+
 #### Give my own MCP client a sandboxed terminal
 
 ```sh
