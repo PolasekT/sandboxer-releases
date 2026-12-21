@@ -20,16 +20,14 @@ control plane, `sandboxer pair`, offline toolchain layers, secret-file
 reporting, and orchestration contract `1.3.0`
 ([what's new](#whats-new-in-v060)).
 
-**Development prerelease:** `v0.7.0-dev.4` adds agent control: start a
-sandboxed OpenCode agent with `--agent-api` and talk to it over a private
-0600 socket with `sandboxer agent send|messages|sessions|abort|api` (contract
-`1.6.0`). It includes the V3.1 fixes (executing sessions count as activity,
-TUI permission prompts are left to the human, waits page long sessions, events
-are rate-limited, early server exits fail fast) and the advisory-approvals
-note. It builds on `v0.7.0-dev.3`'s vim/pair fixes and `v0.7.0-dev.1`'s
-caller secret files/env, protected workspace paths, `opencode-local`, and
-versioned run-directory layout. Install it with the dev stream or an explicit
-version.
+**Development prerelease:** `v0.7.0-dev.5` adds agent delegation: `sandboxer
+agent wait`, restart-safe `send --id`, prompts from files/stdin and answers to
+files, validated `--agent`/`--model` selection, per-prompt/session token usage,
+and protected workspace/profile agent definitions with read-only `--agents-dir`
+role definitions (contract `1.7.0`). It builds on `v0.7.0-dev.4`'s agent
+control API, `v0.7.0-dev.3`'s vim/pair fixes, and `v0.7.0-dev.1`'s caller
+secret files/env, protected workspace paths, `opencode-local`, and versioned
+run-directory layout. Install it with the dev stream or an explicit version.
 
 ---
 
@@ -241,20 +239,24 @@ and keep one session so follow-ups share context. Prompt text and responses
 never enter events or activity.
 
 ```sh
-sandboxer run opencode-ei --detach --agent-api --json
-sandboxer agent send <run-id> "Run the tests and summarize failures" --wait --timeout 10m
+sandboxer run opencode-ei --detach --agent-api --agent reviewer --model litellm/mini --json
+sandboxer agent send <run-id> "Run the tests and summarize failures" --wait --timeout 10m --id review-1
+sandboxer agent wait <run-id> --message msg_review-1 --json
+sandboxer agent send <run-id> --message-file prompt.md --wait --output answer.md
 sandboxer agent messages <run-id> --json
-sandboxer agent send <run-id> "Now fix the first failure" --wait
+sandboxer agent sessions <run-id> --json      # includes agent, model, parent, usage, cost
 sandboxer agent abort <run-id>
 ```
 
 Add `--agent-api` without `--detach` to start the TUI attached to the same
 session. The socket path, session id and a send example are printed on stderr.
-Permission prompts appear as `agent.permission` / `approval.pending` events
-and answer with `sandboxer approve <run-id> <id> allow|deny` or the attach
-hotkeys; they are advisory (the agent can read its loopback password and
-answer its own requests), while mounts, network policy and the MCP ask gate
-remain enforced.
+Workspace and profile OpenCode agent/config paths are protected read-only by
+default (`--writable-agent-config` opts out); `--agents-dir` supplies read-only
+role definitions. Permission prompts appear as `agent.permission` /
+`approval.pending` events and answer with `sandboxer approve <run-id> <id>
+allow|deny` or the attach hotkeys; they are advisory (the agent can read its
+loopback password and answer its own requests), while mounts, network policy
+and the MCP ask gate remain enforced.
 
 #### Give my own MCP client a sandboxed terminal
 
