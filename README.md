@@ -258,6 +258,27 @@ allow|deny` or the attach hotkeys; they are advisory (the agent can read its
 loopback password and answer its own requests), while mounts, network policy
 and the MCP ask gate remain enforced.
 
+#### See what your agents said to each other
+
+Turn on the opt-in conversation log for a run (or label a set of runs) and read
+the ordered prompts, assistant text, tool calls/results, permissions and errors
+with a read-only audit command. The log is 0600 and never visible in the
+sandbox; only known sandboxer secrets are redacted, so treat it like the
+workspace.
+
+```sh
+sandboxer run opencode --record-conversation --label task=review -- run "Review the diff"
+sandboxer agent audit                                  # list recorded conversations
+sandboxer agent audit --label task=review --expand     # one timeline, full tool calls/results
+sandboxer agent audit <run-id> --grep error --json     # search, versioned JSON schema
+sandboxer agent audit <run-id> --follow                # live tail until the run stops
+```
+
+One-shot OpenCode runs keep the same stdout, exit code and outcome; logs live in
+the run directory (`conversation.jsonl`), are capped at 256 MiB by default
+(configurable with `[agent] conversation_cap`), and are removed only with the
+run directory.
+
 #### Give my own MCP client a sandboxed terminal
 
 ```sh
