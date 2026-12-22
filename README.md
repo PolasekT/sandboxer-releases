@@ -20,13 +20,14 @@ control plane, `sandboxer pair`, offline toolchain layers, secret-file
 reporting, and orchestration contract `1.3.0`
 ([what's new](#whats-new-in-v060)).
 
-**Development prerelease:** `v0.7.0-dev.5` adds agent delegation: `sandboxer
-agent wait`, restart-safe `send --id`, prompts from files/stdin and answers to
-files, validated `--agent`/`--model` selection, per-prompt/session token usage,
-and protected workspace/profile agent definitions with read-only `--agents-dir`
-role definitions (contract `1.7.0`). It builds on `v0.7.0-dev.4`'s agent
-control API, `v0.7.0-dev.3`'s vim/pair fixes, and `v0.7.0-dev.1`'s caller
-secret files/env, protected workspace paths, `opencode-local`, and versioned
+**Development prerelease:** `v0.7.0-dev.6` adds the opt-in conversation log
+(`--record-conversation`) and read-only `sandboxer agent audit` for one-shot
+and agent-API runs (contract `1.8.0`), plus the V3.2.1 agent-config protection
+fixes: cleanup never deletes user content, shared config placeholders are
+reference-counted, and removing a protected path during a run stops it
+fail-closed. It builds on `v0.7.0-dev.5`'s agent delegation,
+`v0.7.0-dev.4`'s agent control API, and `v0.7.0-dev.1`'s caller secret
+files/env, protected workspace paths, `opencode-local`, and versioned
 run-directory layout. Install it with the dev stream or an explicit version.
 
 ---
