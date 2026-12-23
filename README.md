@@ -20,15 +20,16 @@ control plane, `sandboxer pair`, offline toolchain layers, secret-file
 reporting, and orchestration contract `1.3.0`
 ([what's new](#whats-new-in-v060)).
 
-**Development prerelease:** `v0.7.0-dev.6` adds the opt-in conversation log
-(`--record-conversation`) and read-only `sandboxer agent audit` for one-shot
-and agent-API runs (contract `1.8.0`), plus the V3.2.1 agent-config protection
-fixes: cleanup never deletes user content, shared config placeholders are
-reference-counted, and removing a protected path during a run stops it
-fail-closed. It builds on `v0.7.0-dev.5`'s agent delegation,
-`v0.7.0-dev.4`'s agent control API, and `v0.7.0-dev.1`'s caller secret
-files/env, protected workspace paths, `opencode-local`, and versioned
-run-directory layout. Install it with the dev stream or an explicit version.
+**Development prerelease:** `v0.7.0-dev.7` is the stable candidate for
+`v0.7.0`. It adds the `sandboxer-client` Rust crate and contract `1.9.0`
+(`--spec -`, agent and conversation options in run specs), plus the pre-stable
+audit and verifier hardening across protected paths, agent-config protection,
+conversation logging and audit, terminal output and parsers. It builds on
+`v0.7.0-dev.6`'s conversation log and `sandboxer agent audit` (contract
+`1.8.0`), `v0.7.0-dev.5`'s agent delegation, `v0.7.0-dev.4`'s agent control
+API, and `v0.7.0-dev.1`'s caller secret files/env, protected workspace paths,
+`opencode-local`, and versioned run-directory layout. Install it with the dev
+stream or an explicit version.
 
 ---
 
@@ -326,6 +327,30 @@ sandboxer session stop <run-id>
 outcome (exit code, reason, duration, usage). Errors use documented exit
 codes; `sandboxer schema run-spec` prints the spec schema. Give other clients
 scoped tokens with `sandboxer mcp token add --scope observer|driver`.
+
+#### Drive sandboxer from Rust
+
+The `sandboxer-client` crate (distributed from the private source repository at
+tag `v0.7.0-dev.7`) wraps contract `1.9.0` with typed run specs, synchronous
+and `tokio` drivers, the versioned agent API, and read-only conversation/audit
+readers. Start a detached MCP run and read its final outcome:
+
+```rust
+use sandboxer_client::{NetworkMode, RunSpec, Sandboxer};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let client = Sandboxer::new("sandboxer");
+    let mut spec = RunSpec::new("opencode-ei");
+    spec.workspace = Some("/home/me/src/project".into());
+    spec.network = Some(NetworkMode::None);
+
+    let run = client.start(&spec)?;
+    println!("started {}", run.id());
+    run.stop()?;
+    println!("{:?}", run.outcome()?);
+    Ok(())
+}
+```
 
 ### Review and safety
 
