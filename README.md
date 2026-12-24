@@ -20,16 +20,19 @@ control plane, `sandboxer pair`, offline toolchain layers, secret-file
 reporting, and orchestration contract `1.3.0`
 ([what's new](#whats-new-in-v060)).
 
-**Development prerelease:** `v0.7.0-dev.7` is the stable candidate for
-`v0.7.0`. It adds the `sandboxer-client` Rust crate and contract `1.9.0`
-(`--spec -`, agent and conversation options in run specs), plus the pre-stable
-audit and verifier hardening across protected paths, agent-config protection,
-conversation logging and audit, terminal output and parsers. It builds on
-`v0.7.0-dev.6`'s conversation log and `sandboxer agent audit` (contract
-`1.8.0`), `v0.7.0-dev.5`'s agent delegation, `v0.7.0-dev.4`'s agent control
-API, and `v0.7.0-dev.1`'s caller secret files/env, protected workspace paths,
-`opencode-local`, and versioned run-directory layout. Install it with the dev
-stream or an explicit version.
+**Development prerelease:** `v0.7.0-dev.9` is the stable candidate for
+`v0.7.0`. It applies the V5 fixes from the dev.7 checks and focused
+audit/verifier rounds: dead runs become `lost`, terminals restore on every
+attach exit path, `session remove` handles several ids/`--finished`/
+`--older-than`, `session list --active`/`--all` are available, and
+exec-surface, run-id reservation, and foreground-stop boundaries are hardened
+(contract `1.10.0`). It re-cuts `v0.7.0-dev.8` with a static-musl build fix.
+It builds on `v0.7.0-dev.7`'s `sandboxer-client` Rust crate and contract
+`1.9.0` (`--spec -`, agent and conversation options), plus `v0.7.0-dev.6`'s
+conversation log and `sandboxer agent audit`, earlier agent-control features,
+and caller secret files/env, protected workspace paths, `opencode-local`, and
+versioned run-directory layout. Install it with the dev stream or an explicit
+version.
 
 ---
 
@@ -185,9 +188,11 @@ mkdir -p .sandboxer && echo '.env' >> .sandboxer/visibility.ignore
 
 ```sh
 sandboxer run opencode --detach
-sandboxer session list
+sandboxer session list                 # active runs
+sandboxer session list --all           # include finished/failed/lost history
 sandboxer session attach <run-id>      # ctrl-] d detaches again
 sandboxer session stop <run-id>
+sandboxer session remove --finished --older-than 30d
 ```
 
 ### Working with agents
@@ -331,9 +336,10 @@ scoped tokens with `sandboxer mcp token add --scope observer|driver`.
 #### Drive sandboxer from Rust
 
 The `sandboxer-client` crate (distributed from the private source repository at
-tag `v0.7.0-dev.7`) wraps contract `1.9.0` with typed run specs, synchronous
-and `tokio` drivers, the versioned agent API, and read-only conversation/audit
-readers. Start a detached MCP run and read its final outcome:
+tag `v0.7.0-dev.9`) wraps contract `1.10.0` with typed run specs, synchronous
+and `tokio` drivers, the versioned agent API, typed run status, and read-only
+conversation/audit readers. Start a detached MCP run and read its final
+outcome:
 
 ```rust
 use sandboxer_client::{NetworkMode, RunSpec, Sandboxer};
