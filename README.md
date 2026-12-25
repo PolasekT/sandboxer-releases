@@ -15,24 +15,10 @@ root, no daemon and no container images.
 This repository hosts the release binaries and the installer. The source
 repository is private.
 
-**Current stable release:** `v0.6.0`. It adds a shared terminal and MCP
-control plane, `sandboxer pair`, offline toolchain layers, secret-file
-reporting, and orchestration contract `1.3.0`
-([what's new](#whats-new-in-v060)).
-
-**Development prerelease:** `v0.7.0-dev.10` is the stable candidate for
-`v0.7.0`. It closes the V6 boundary, host-state, control-plane, and network
-sweep: project-local state cannot be redirected mid-run, `--egress` applies the
-full network policy before egress classes, git indirection and agent configs
-are tracked as host-executed surfaces, `systemd-run` paths do not expand
-variables, provider credentials are TLS-only on configured ports, hostnames
-are canonicalized before matching, host output writes are symlink-safe, and
-the terminal filter handles UTF-8 and C1 controls. It also fixes rollback, repeat
-upgrades, runtime cleanup, unreadable runs, preview-only patches, plain-HTTP
-headers, and egress forwarding, and adds contract `1.11.0`. The accepted N-08
-MCP HTTP local-flood admission limitation is documented; the stdio transport
-through `sandboxer mcp connect` or the run's Unix socket is the robust local
-choice. Install it with the dev stream or an explicit version.
+**Current stable release:** `v0.7.0`. Keep agents running and talk to them
+through a private API, delegate work to role agents, record and audit what
+they said, edit together in vim, and drive it all from Rust
+([what's new](#whats-new-in-v070)).
 
 ---
 
@@ -75,7 +61,7 @@ curl -fsSL https://raw.githubusercontent.com/PolasekT/sandboxer-releases/master/
 
 # A specific version
 curl -fsSL https://raw.githubusercontent.com/PolasekT/sandboxer-releases/master/install.sh |
-  SANDBOXER_VERSION=v0.6.0 bash
+  SANDBOXER_VERSION=v0.7.0 bash
 ```
 
 </details>
@@ -240,51 +226,45 @@ Approve the edit with `ctrl-] y` in the term pane.
 
 #### Keep an agent running and talk to it
 
-Start a detached OpenCode agent that exposes a narrow, host-only API on a 0600
-socket. Send prompts from the CLI or code, wait for the answer, read messages,
-and keep one session so follow-ups share context. Prompt text and responses
-never enter events or activity.
+A detached OpenCode agent with a private, host-only API: send prompts, wait
+for answers, and keep one session so follow-ups share context.
 
 ```sh
-sandboxer run opencode-ei --detach --agent-api --agent reviewer --model litellm/mini --json
-sandboxer agent send <run-id> "Run the tests and summarize failures" --wait --timeout 10m --id review-1
-sandboxer agent wait <run-id> --message msg_review-1 --json
-sandboxer agent send <run-id> --message-file prompt.md --wait --output answer.md
-sandboxer agent messages <run-id> --json
-sandboxer agent sessions <run-id> --json      # includes agent, model, parent, usage, cost
-sandboxer agent abort <run-id>
+sandboxer run opencode-ei --detach --agent-api --run-id rev --json
+sandboxer agent send rev "Run the tests and summarize failures" --wait --timeout 10m
+sandboxer agent send rev "Now fix the first one" --wait
+sandboxer agent abort rev
 ```
 
-Add `--agent-api` without `--detach` to start the TUI attached to the same
-session. The socket path, session id and a send example are printed on stderr.
-Workspace and profile OpenCode agent/config paths are protected read-only by
-default (`--writable-agent-config` opts out); `--agents-dir` supplies read-only
-role definitions. Permission prompts appear as `agent.permission` /
-`approval.pending` events and answer with `sandboxer approve <run-id> <id>
-allow|deny` or the attach hotkeys; they are advisory (the agent can read its
-loopback password and answer its own requests), while mounts, network policy
-and the MCP ask gate remain enforced.
+Without `--detach` you get the TUI on the same session. The agent's permission
+requests come to you as approvals (`sandboxer approve rev <id> allow`); they
+are advisory, while the sandbox's mounts and network policy stay enforced.
+
+#### Hand work to role agents
+
+Give each role (reviewer, tester) its own agent definition and model. Roles
+come from a read-only folder, and the agents can't rewrite them.
+
+```sh
+sandboxer run opencode-ei --detach --agent-api --agents-dir ~/roles --run-id team
+sandboxer agent send team --new --agent reviewer --model litellm/mini \
+  --message-file task.md --id task-17 --output answer.md --wait
+sandboxer agent wait team --message task-17     # after a restart
+sandboxer agent sessions team --json            # agent, model, token usage
+```
 
 #### See what your agents said to each other
 
-Turn on the opt-in conversation log for a run (or label a set of runs) and read
-the ordered prompts, assistant text, tool calls/results, permissions and errors
-with a read-only audit command. The log is 0600 and never visible in the
-sandbox; only known sandboxer secrets are redacted, so treat it like the
-workspace.
+An opt-in log of prompts, answers, tool calls and permission decisions,
+recorded outside the sandbox. Only secrets sandboxer knows are redacted, so
+treat the log like the workspace.
 
 ```sh
-sandboxer run opencode --record-conversation --label task=review -- run "Review the diff"
+sandboxer run opencode-ei --record-conversation --label task=review -- run "Review the diff"
 sandboxer agent audit                                  # list recorded conversations
-sandboxer agent audit --label task=review --expand     # one timeline, full tool calls/results
-sandboxer agent audit <run-id> --grep error --json     # search, versioned JSON schema
-sandboxer agent audit <run-id> --follow                # live tail until the run stops
+sandboxer agent audit --label task=review --expand     # one timeline across runs
+sandboxer agent audit <run-id> --follow                # live
 ```
-
-One-shot OpenCode runs keep the same stdout, exit code and outcome; logs live in
-the run directory (`conversation.jsonl`), are capped at 256 MiB by default
-(configurable with `[agent] conversation_cap`), and are removed only with the
-run directory.
 
 #### Give my own MCP client a sandboxed terminal
 
@@ -305,7 +285,9 @@ claude mcp add sandboxer -- sandboxer run --mcp --headless --net none -- sh -c '
 ```
 
 The sandbox lives as long as the client. For a remote client, use
-`--mcp-transport http` (token-protected; tunnel it over SSH).
+`--mcp-transport http` (token-protected; tunnel it over SSH). A local process
+can deny the HTTP transport by flooding it with connections, so on one machine
+prefer `sandboxer mcp connect`.
 
 ### Automation
 
@@ -335,27 +317,15 @@ scoped tokens with `sandboxer mcp token add --scope observer|driver`.
 
 #### Drive sandboxer from Rust
 
-The `sandboxer-client` crate (distributed from the private source repository at
-tag `v0.7.0-dev.10`) wraps contract `1.11.0` with typed run specs, synchronous
-and `tokio` drivers, the versioned agent API, typed run status, and read-only
-conversation/audit readers. Start a detached MCP run and read its final
-outcome:
+The `sandboxer-client` crate wraps the same contract (`1.11.0`) with typed run
+specs, sync and `tokio` drivers, the agent API and conversation readers. It is
+a git dependency of the private source repository, at tag `v0.7.0`.
 
 ```rust
-use sandboxer_client::{NetworkMode, RunSpec, Sandboxer};
-
-fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let client = Sandboxer::new("sandboxer");
-    let mut spec = RunSpec::new("opencode-ei");
-    spec.workspace = Some("/home/me/src/project".into());
-    spec.network = Some(NetworkMode::None);
-
-    let run = client.start(&spec)?;
-    println!("started {}", run.id());
-    run.stop()?;
-    println!("{:?}", run.outcome()?);
-    Ok(())
-}
+let client = sandboxer_client::Sandboxer::new("sandboxer");
+let run = client.start(&spec)?;                   // a RunSpec with agent_api = true
+let answer = run.agent()?.send("Run the tests").id("t1").wait(timeout)?;
+println!("{:?} {:?}", answer.reason, answer.usage);
 ```
 
 ### Review and safety
@@ -463,16 +433,24 @@ An interactive run prompts for it, hidden, when the file is empty.
 
 ---
 
-## What's new in v0.6.0
+## What's new in v0.7.0
 
-- **Agents in a shared terminal:** `sandboxer pair start`, and terminal, job
-  and file tools over MCP for OpenCode, Claude Code or your own client.
-- **Driving sandboxer from a program:** JSON starts, run specs, scoped tokens,
-  leases, an event stream, external approvals and a final outcome record.
-- **Offline toolchains:** `--layer rust|node|python|chromium` without exposing
-  your home directory; secret-looking project files are reported.
+- **Agents you can talk to:** `--agent-api` keeps an OpenCode agent running;
+  `agent send/wait` delegates prompts to role agents with a chosen model and
+  reports token usage.
+- **A record of what agents said:** `--record-conversation` and
+  `agent audit`, across runs and by label.
+- **Working next to an agent:** it edits the file open in your vim buffer as
+  one undo step, and sees what each terminal is doing.
+- **For programs:** the `sandboxer-client` Rust crate, secrets that never
+  touch disk, protected paths, `session list`/`remove` that keep up with many
+  runs, and contract `1.11.0`.
+- **Safer at the edges:** more host-executed files are watched (git hook
+  indirection, agent configs), `--egress` enforces the network policy, and
+  host-side writes refuse symlinks. Three audits and a cross-feature sweep
+  went into this release.
 
-Full notes: the [v0.6.0 release](https://github.com/PolasekT/sandboxer-releases/releases/tag/v0.6.0).
+Full notes: the [v0.7.0 release](https://github.com/PolasekT/sandboxer-releases/releases/tag/v0.7.0).
 
 ---
 
@@ -481,18 +459,20 @@ Full notes: the [v0.6.0 release](https://github.com/PolasekT/sandboxer-releases/
 ```sh
 sandboxer upgrade --check
 sandboxer upgrade                     # follows the stream you installed from
-sandboxer upgrade --version v0.6.0    # go to a specific version
+sandboxer upgrade --version v0.7.0    # go to a specific version
 sandboxer upgrade --stream dev        # switch to development prereleases
-sandboxer upgrade --rollback          # back to the previous binary and config
+sandboxer upgrade --rollback          # back to the previous binary and its config
 ```
 
 Upgrades verify checksums (and the signature, if a signing key is configured),
 swap the binary atomically, and keep the previous binary for rollback.
+Rollback saves your current config first and lists what it would delete; add
+`--yes` in scripts.
 
 ### Verify a release by hand
 
 ```sh
-tag=v0.6.0
+tag=v0.7.0
 base="https://github.com/PolasekT/sandboxer-releases/releases/download/$tag"
 curl -fsSLO "$base/SHA256SUMS"
 curl -fsSLO "$base/SHA256SUMS.sig"
@@ -516,8 +496,12 @@ VM.
 Keep in mind:
 
 - In the default read-write mode the agent can edit any project file, including
-  files your tools later run on the host (git hooks, editor tasks). Use overlay
-  mode for untrusted repos.
+  files your tools later run on the host (git hooks, editor tasks, agent
+  configs). sandboxer warns about those changes after the run;
+  `--exec-surfaces ro` blocks them, and overlay mode keeps every change until
+  you apply it.
+- Agent permission approvals over the agent API are advisory; the sandbox's
+  mounts and network policy are the enforced limits.
 - `--net host`, host services, extra mounts and GPU access each open a hole on
   purpose.
 - Without `systemd --user`, CPU and memory limits are not enforced. Add
