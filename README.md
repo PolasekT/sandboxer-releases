@@ -20,19 +20,19 @@ control plane, `sandboxer pair`, offline toolchain layers, secret-file
 reporting, and orchestration contract `1.3.0`
 ([what's new](#whats-new-in-v060)).
 
-**Development prerelease:** `v0.7.0-dev.9` is the stable candidate for
-`v0.7.0`. It applies the V5 fixes from the dev.7 checks and focused
-audit/verifier rounds: dead runs become `lost`, terminals restore on every
-attach exit path, `session remove` handles several ids/`--finished`/
-`--older-than`, `session list --active`/`--all` are available, and
-exec-surface, run-id reservation, and foreground-stop boundaries are hardened
-(contract `1.10.0`). It re-cuts `v0.7.0-dev.8` with a static-musl build fix.
-It builds on `v0.7.0-dev.7`'s `sandboxer-client` Rust crate and contract
-`1.9.0` (`--spec -`, agent and conversation options), plus `v0.7.0-dev.6`'s
-conversation log and `sandboxer agent audit`, earlier agent-control features,
-and caller secret files/env, protected workspace paths, `opencode-local`, and
-versioned run-directory layout. Install it with the dev stream or an explicit
-version.
+**Development prerelease:** `v0.7.0-dev.10` is the stable candidate for
+`v0.7.0`. It closes the V6 boundary, host-state, control-plane, and network
+sweep: project-local state cannot be redirected mid-run, `--egress` applies the
+full network policy before egress classes, git indirection and agent configs
+are tracked as host-executed surfaces, `systemd-run` paths do not expand
+variables, provider credentials are TLS-only on configured ports, hostnames
+are canonicalized before matching, host output writes are symlink-safe, and
+the terminal filter handles UTF-8 and C1 controls. It also fixes rollback, repeat
+upgrades, runtime cleanup, unreadable runs, preview-only patches, plain-HTTP
+headers, and egress forwarding, and adds contract `1.11.0`. The accepted N-08
+MCP HTTP local-flood admission limitation is documented; the stdio transport
+through `sandboxer mcp connect` or the run's Unix socket is the robust local
+choice. Install it with the dev stream or an explicit version.
 
 ---
 
@@ -336,7 +336,7 @@ scoped tokens with `sandboxer mcp token add --scope observer|driver`.
 #### Drive sandboxer from Rust
 
 The `sandboxer-client` crate (distributed from the private source repository at
-tag `v0.7.0-dev.9`) wraps contract `1.10.0` with typed run specs, synchronous
+tag `v0.7.0-dev.10`) wraps contract `1.11.0` with typed run specs, synchronous
 and `tokio` drivers, the versioned agent API, typed run status, and read-only
 conversation/audit readers. Start a detached MCP run and read its final
 outcome:
