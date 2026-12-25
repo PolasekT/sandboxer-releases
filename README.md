@@ -253,6 +253,23 @@ sandboxer agent wait team --message task-17     # after a restart
 sandboxer agent sessions team --json            # agent, model, token usage
 ```
 
+#### Give each agent its own clone
+
+Each role gets its own writable repository, while the main repository's object
+store stays read-only through `--git-alternates`:
+
+```sh
+git clone --shared --no-checkout /work/main /work/runs/review-1
+sandboxer run opencode -d /work/runs/review-1 \
+  --git-alternates /work/main/.git/objects --service github
+git -C /work/main fetch /work/runs/review-1 result:refs/heads/result
+```
+
+The clone's refs, config and hooks are its own; the main repository is not
+writable. Before fetching back, check the clone's
+`.git/objects/info/alternates` still matches what you wrote—a changed file is
+refused by sandboxer's allowlist on the next run and must not be fetched.
+
 #### See what your agents said to each other
 
 An opt-in log of prompts, answers, tool calls and permission decisions,
