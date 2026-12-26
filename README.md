@@ -20,6 +20,19 @@ through a private API, delegate work to role agents, record and audit what
 they said, edit together in vim, and drive it all from Rust
 ([what's new](#whats-new-in-v070)).
 
+**Development prerelease:** `v0.7.1-dev.1` is the caller release candidate
+for `v0.7.1`. It adds read-only `/run/sandboxer/policy.json` (`policy.v1`),
+opt-in secret-scan directory masks, run-spec fields with result-enforced
+locks and provenance, offline `sandboxer app models`, and explicit
+`--git-alternates` read-only object-store mounts for shared-clone workflows
+(contract `1.12.0`). It also fixes the Chromium profile usage line, the idle
+timeout rule, and runtime fallback/socket-path checks, and hardens the
+alternates parser, directory-mask walk, lock coverage, and symlink handling
+after the focused audit and verifier gate. The nested-alternates walk skips
+dependency/cache trees (V-6 limitation; it can only reach object stores
+already visible in the sandbox). Install it with the dev stream or an
+explicit version.
+
 ---
 
 ## Install
@@ -334,9 +347,9 @@ scoped tokens with `sandboxer mcp token add --scope observer|driver`.
 
 #### Drive sandboxer from Rust
 
-The `sandboxer-client` crate wraps the same contract (`1.11.0`) with typed run
+The `sandboxer-client` crate wraps the same contract (`1.12.0`) with typed run
 specs, sync and `tokio` drivers, the agent API and conversation readers. It is
-a git dependency of the private source repository, at tag `v0.7.0`.
+a git dependency of the private source repository, at tag `v0.7.1-dev.1`.
 
 ```rust
 let client = sandboxer_client::Sandboxer::new("sandboxer");
