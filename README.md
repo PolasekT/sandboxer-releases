@@ -15,23 +15,11 @@ root, no daemon and no container images.
 This repository hosts the release binaries and the installer. The source
 repository is private.
 
-**Current stable release:** `v0.7.0`. Keep agents running and talk to them
-through a private API, delegate work to role agents, record and audit what
-they said, edit together in vim, and drive it all from Rust
-([what's new](#whats-new-in-v070)).
-
-**Development prerelease:** `v0.7.1-dev.1` is the caller release candidate
-for `v0.7.1`. It adds read-only `/run/sandboxer/policy.json` (`policy.v1`),
-opt-in secret-scan directory masks, run-spec fields with result-enforced
-locks and provenance, offline `sandboxer app models`, and explicit
-`--git-alternates` read-only object-store mounts for shared-clone workflows
-(contract `1.12.0`). It also fixes the Chromium profile usage line, the idle
-timeout rule, and runtime fallback/socket-path checks, and hardens the
-alternates parser, directory-mask walk, lock coverage, and symlink handling
-after the focused audit and verifier gate. The nested-alternates walk skips
-dependency/cache trees (V-6 limitation; it can only reach object stores
-already visible in the sandbox). Install it with the dev stream or an
-explicit version.
+**Current stable release:** `v0.7.1`. For programs that run many agents:
+each run's rules readable from inside, one cheap isolated git clone per
+agent, run specs with locked fields, and whole-folder secret masks
+([what's new](#whats-new-in-v071)). `v0.7.0` added agents you can talk to,
+conversation audit, vim pairing and the Rust crate.
 
 ---
 
@@ -74,7 +62,7 @@ curl -fsSL https://raw.githubusercontent.com/PolasekT/sandboxer-releases/master/
 
 # A specific version
 curl -fsSL https://raw.githubusercontent.com/PolasekT/sandboxer-releases/master/install.sh |
-  SANDBOXER_VERSION=v0.7.0 bash
+  SANDBOXER_VERSION=v0.7.1 bash
 ```
 
 </details>
@@ -183,6 +171,13 @@ sandboxer run opencode --volume npm:/home/me/.cache/npm
 mkdir -p .sandboxer && echo '.env' >> .sandboxer/visibility.ignore
 ```
 
+A folder full of secret-looking files becomes one empty, private scratch
+folder for the run:
+
+```sh
+sandboxer run opencode --secret-scan-mask-dir 'fixtures/**'
+```
+
 #### Run in the background
 
 ```sh
@@ -268,20 +263,18 @@ sandboxer agent sessions team --json            # agent, model, token usage
 
 #### Give each agent its own clone
 
-Each role gets its own writable repository, while the main repository's object
-store stays read-only through `--git-alternates`:
+A `git clone --shared` costs almost nothing and has its own branches, config
+and hooks. `--git-alternates` mounts the main repository's history read-only,
+so the agent can't touch the main repository.
 
 ```sh
-git clone --shared --no-checkout /work/main /work/runs/review-1
-sandboxer run opencode -d /work/runs/review-1 \
-  --git-alternates /work/main/.git/objects --service github
-git -C /work/main fetch /work/runs/review-1 result:refs/heads/result
+git clone --shared /work/main /work/runs/review-1
+sandboxer run opencode -d /work/runs/review-1 --git-alternates /work/main/.git/objects
+git -C /work/main fetch /work/runs/review-1 result:refs/heads/review-1
 ```
 
-The clone's refs, config and hooks are its own; the main repository is not
-writable. Before fetching back, check the clone's
-`.git/objects/info/alternates` still matches what you wrote—a changed file is
-refused by sandboxer's allowlist on the next run and must not be fetched.
+Any other alternates entry in the clone stops the run. Fetch only; don't run
+the clone's hooks.
 
 #### See what your agents said to each other
 
@@ -328,6 +321,7 @@ prefer `sandboxer mcp connect`.
 spec_version = 1
 app = "opencode"
 network = "none"
+locked = ["network"]        # no flag can change it
 [lifetime]
 lease = "10m"
 ```
@@ -342,14 +336,17 @@ sandboxer session stop <run-id>
 
 `start.json` arrives once the run is ready, and `out.json` holds the final
 outcome (exit code, reason, duration, usage). Errors use documented exit
-codes; `sandboxer schema run-spec` prints the spec schema. Give other clients
-scoped tokens with `sandboxer mcp token add --scope observer|driver`.
+codes; `sandboxer schema run-spec` prints the spec schema, and
+`plan explain --spec run.toml --json` shows where each value came from. Give
+other clients scoped tokens with `sandboxer mcp token add --scope
+observer|driver`. Inside the run, `/run/sandboxer/policy.json` tells the
+agent its own network rules, protections and limits.
 
 #### Drive sandboxer from Rust
 
 The `sandboxer-client` crate wraps the same contract (`1.12.0`) with typed run
 specs, sync and `tokio` drivers, the agent API and conversation readers. It is
-a git dependency of the private source repository, at tag `v0.7.1-dev.1`.
+a git dependency of the private source repository, at tag `v0.7.1`.
 
 ```rust
 let client = sandboxer_client::Sandboxer::new("sandboxer");
@@ -463,24 +460,18 @@ An interactive run prompts for it, hidden, when the file is empty.
 
 ---
 
-## What's new in v0.7.0
+## What's new in v0.7.1
 
-- **Agents you can talk to:** `--agent-api` keeps an OpenCode agent running;
-  `agent send/wait` delegates prompts to role agents with a chosen model and
-  reports token usage.
-- **A record of what agents said:** `--record-conversation` and
-  `agent audit`, across runs and by label.
-- **Working next to an agent:** it edits the file open in your vim buffer as
-  one undo step, and sees what each terminal is doing.
-- **For programs:** the `sandboxer-client` Rust crate, secrets that never
-  touch disk, protected paths, `session list`/`remove` that keep up with many
-  runs, and contract `1.11.0`.
-- **Safer at the edges:** more host-executed files are watched (git hook
-  indirection, agent configs), `--egress` enforces the network policy, and
-  host-side writes refuse symlinks. Three audits and a cross-feature sweep
-  went into this release.
+- **Rules an agent can read:** `/run/sandboxer/policy.json` in every run,
+  with the network rules, protections, and limits as actually enforced.
+- **One isolated clone per agent:** `git clone --shared` plus
+  `--git-alternates`, with the main repository read-only.
+- **Run specs you can pin:** more fields, flags that extend lists, `locked`
+  fields, and provenance in `plan explain`.
+- **Whole-folder secret masks:** `--secret-scan-mask-dir`.
+- **`sandboxer app models`** lists an app's models offline.
 
-Full notes: the [v0.7.0 release](https://github.com/PolasekT/sandboxer-releases/releases/tag/v0.7.0).
+Full notes: the [v0.7.1 release](https://github.com/PolasekT/sandboxer-releases/releases/tag/v0.7.1).
 
 ---
 
@@ -489,7 +480,7 @@ Full notes: the [v0.7.0 release](https://github.com/PolasekT/sandboxer-releases/
 ```sh
 sandboxer upgrade --check
 sandboxer upgrade                     # follows the stream you installed from
-sandboxer upgrade --version v0.7.0    # go to a specific version
+sandboxer upgrade --version v0.7.1    # go to a specific version
 sandboxer upgrade --stream dev        # switch to development prereleases
 sandboxer upgrade --rollback          # back to the previous binary and its config
 ```
@@ -502,7 +493,7 @@ Rollback saves your current config first and lists what it would delete; add
 ### Verify a release by hand
 
 ```sh
-tag=v0.7.0
+tag=v0.7.1
 base="https://github.com/PolasekT/sandboxer-releases/releases/download/$tag"
 curl -fsSLO "$base/SHA256SUMS"
 curl -fsSLO "$base/SHA256SUMS.sig"
