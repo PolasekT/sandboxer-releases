@@ -306,6 +306,8 @@ sandboxer child usage <child> --json
 sandboxer child stop <child>
 ```
 
+Give each role its own profile in the spec (`profile = "fresh"` or a dedicated profile) so it does not collide with the running parent's project profile lock.
+
 Catalogues live only in operator config (`~/.config/sandboxer/spawn/`) with
 pinned role copies; a changed source or tampered copy is refused until
 re-added. Budgets (`max_children`, `max_concurrent`, `max_wall`,
