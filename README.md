@@ -289,6 +289,26 @@ sandboxer agent audit --label task=review --expand     # one timeline across run
 sandboxer agent audit <run-id> --follow                # live
 ```
 
+#### Review what a team of agents did
+
+Get a one-line-per-run digest, inspect one run with its executed commands,
+file changes and network denials, share a safe HTML report, or stream a live
+run as JSON Lines. Claude Code runs are recorded through its hooks and
+transcript, marked as agent-reported.
+
+```sh
+sandboxer run claude --record-conversation --label task=review
+sandboxer agent audit --summary --label task=review --json
+sandboxer agent audit <run-id> --with exec,fs,net
+sandboxer agent audit <run-id> --html report.html
+sandboxer agent audit --label task=review --follow --wait --timeout 10m
+sandboxer agent audit <run-id> --format brief
+```
+
+Known-secret highlights show the pattern name only, never the value. The HTML
+view is self-contained, escaped and read-only, and `--follow --json` emits the
+versioned `agent-audit-stream.v1` stream with `--since` resume.
+
 #### Give my own MCP client a sandboxed terminal
 
 ```sh
