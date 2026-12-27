@@ -475,6 +475,24 @@ Full notes: the [v0.7.1 release](https://github.com/PolasekT/sandboxer-releases/
 
 ---
 
+## What's new in v0.8.0-dev.1 (development prerelease)
+
+Not yet stable; install with `SANDBOXER_STREAM=dev`.
+
+- **Agent-API roles in overlay mode:** `--agent-api --mode overlay` now
+  protects workspace `.opencode/`, `opencode.json[c]` and the profile's
+  OpenCode config with read-only mounts over the overlay view. Overlay diffs
+  and patches exclude sandboxer's own placeholders while real agent-config
+  changes stay flagged by `overlay apply` and `patch apply`.
+- **Caller clarifications:** `policy.json` lists mounted git alternates
+  (`workspace.git_alternates`); `run --explain` and `plan explain` accept
+  detached `[lifetime]` specs and report `lifetime`; `plan explain
+  --mount-force`; an agents-only `--agents-dir` under `$HOME` needs no
+  `--mount-force`; `run --help` marks detach-only options and the no-network
+  secret-scan skip.
+
+---
+
 ## Upgrade
 
 ```sh
