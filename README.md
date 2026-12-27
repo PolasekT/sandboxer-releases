@@ -289,6 +289,30 @@ sandboxer agent audit --label task=review --expand     # one timeline across run
 sandboxer agent audit <run-id> --follow                # live
 ```
 
+#### Let an agent start its own helpers
+
+Give a detached parent run a spawn catalogue so its sandboxed agent can start
+narrower child runs through its supervisor. Requests are untrusted and may only
+narrow; the child is checked against both the role and the parent. Children
+stop with the parent and carry `parent=<run>` labels.
+
+```sh
+sandboxer spawn catalogue add team worker ~/worker.toml
+sandboxer run --detach --spawn team --agent-api opencode-ei
+# inside the parent sandbox:
+sandboxer child spawn worker --protect secrets --max-duration 10m --json
+sandboxer child send <child> "Review the diff" --wait --timeout 10m
+sandboxer child usage <child> --json
+sandboxer child stop <child>
+```
+
+Catalogues live only in operator config (`~/.config/sandboxer/spawn/`) with
+pinned role copies; a changed source or tampered copy is refused until
+re-added. Budgets (`max_children`, `max_concurrent`, `max_wall`,
+`max_tokens`, `spawn_rate`) and per-role `approve = true` are in the catalogue.
+Every request is in `runs/<parent>/spawn.jsonl` and value-free `spawn.*`
+events; children cannot spawn further children.
+
 #### Review what a team of agents did
 
 Get a one-line-per-run digest, inspect one run with its executed commands,
