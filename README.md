@@ -289,6 +289,34 @@ sandboxer agent audit --label task=review --expand     # one timeline across run
 sandboxer agent audit <run-id> --follow                # live
 ```
 
+#### Give an agent a database it can't break out of
+
+Define a digest-pinned, resource-limited rootless Podman container in your user
+config and relay only its port:
+
+```toml
+[operator_services.db]
+image = "docker.io/library/postgres@sha256:<64 lowercase hex>"
+memory = "512M"
+cpus = 1.0
+pids = 128
+[operator_services.db.ports]
+db = 5432
+[operator_services.db.ready]
+tcp = 5432
+```
+
+```sh
+sandboxer service show db
+sandboxer run --net none --with-service db --agent-api opencode-ei
+```
+
+The container has no host LAN, internet or host-loopback egress by default, no
+host bind mounts, and stops with the run. For a spawn parent, allow it in the
+catalogue (`[services] allowed = ["db"]`), start it from inside the parent with
+`sandboxer child service start db`, and list `with_services = ["db"]` in the
+child role.
+
 #### Let an agent start its own helpers
 
 Give a detached parent run a spawn catalogue so its sandboxed agent can start
