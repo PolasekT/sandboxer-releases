@@ -317,6 +317,46 @@ catalogue (`[services] allowed = ["db"]`), start it from inside the parent with
 `sandboxer child service start db`, and list `with_services = ["db"]` in the
 child role.
 
+#### Launch an orchestrator the agent can't reconfigure
+
+Register the orchestrator's launch options as a pinned catalogue entry instead
+of keeping them in a workspace file the agent can edit. The entry is SHA-pinned,
+pinned to one canonical workspace, and protects the launcher, scripts and role
+files read-only even in a writable run; a foreground entry attaches to your
+terminal and leaving it ends the run.
+
+```toml
+# orchestrator.toml (registered once)
+spec_version = 1
+app = "opencode-ei"
+agent_api = true
+mode = "rw"
+network = "none"
+profile = "fresh"
+spawn = "prism"
+```
+
+```sh
+# ~/.config/sandboxer/spawn/prism.toml may also set catalogue-wide
+# exec_surfaces_ro = ["manage.py", "scripts/**", "roles/**"]
+sandboxer spawn catalogue add prism orchestrator ~/orchestrator.toml \
+  --kind entry --workspace /work/prism --exec-surfaces-ro launcher.py
+sandboxer run --entry prism/orchestrator -d /work/prism --message-file kickoff.md
+```
+
+Inside the parent, give a child its own clone as its working directory; the
+clone copies of protected paths stay writable, while the parent's launcher and
+`scripts/**` stay read-only:
+
+```sh
+sandboxer child spawn worker --workdir tmp/clones/worker-1 \
+  --writable-only tmp/clones/worker-1 \
+  --git-alternates /work/prism/.git/objects
+```
+
+`sandboxer spawn catalogue diff prism` shows source changes before you
+re-register. A moved project or changed source is refused until re-added.
+
 #### Let an agent start its own helpers
 
 Give a detached parent run a spawn catalogue so its sandboxed agent can start
