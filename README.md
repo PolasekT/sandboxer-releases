@@ -482,6 +482,24 @@ sandboxer session replay --last          # the terminal, via asciinema
 Reports cover network decisions, file changes and limits, never request
 bodies, credentials or file contents.
 
+#### Check what your agent actually sent to the model
+
+`--record-model-traffic` makes the host proxy log model provider calls it
+terminates (injected providers today; other providers only in the experimental
+`--transparent-intercept mitm-all` mode) to `runs/<id>/model-traffic.jsonl`,
+with credentials and known secrets redacted. Review it against the agent's own
+conversation log:
+
+```sh
+sandboxer run opencode-ei --record-conversation --record-model-traffic -- run "Review the diff"
+sandboxer agent audit <run> --with proxy --summary
+sandboxer agent audit <run> --with proxy --html report.html
+```
+
+`usage_mismatch` highlights when proxy and agent-reported token totals differ
+beyond the documented tolerance; `unrecorded_turn` when one side saw a turn
+the other did not.
+
 #### Undo hook or config changes an agent made
 
 ```sh
