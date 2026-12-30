@@ -607,21 +607,31 @@ Full notes: the [v0.7.1 release](https://github.com/PolasekT/sandboxer-releases/
 
 ---
 
-## What's new in v0.8.0-dev.1 (development prerelease)
+## What's new in v0.8.0-dev.2 (development prerelease)
 
-Not yet stable; install with `SANDBOXER_STREAM=dev`.
+Not yet stable; install with `SANDBOXER_STREAM=dev`. This is the stable
+candidate for `v0.8.0`.
 
-- **Agent-API roles in overlay mode:** `--agent-api --mode overlay` now
-  protects workspace `.opencode/`, `opencode.json[c]` and the profile's
-  OpenCode config with read-only mounts over the overlay view. Overlay diffs
-  and patches exclude sandboxer's own placeholders while real agent-config
-  changes stay flagged by `overlay apply` and `patch apply`.
-- **Caller clarifications:** `policy.json` lists mounted git alternates
-  (`workspace.git_alternates`); `run --explain` and `plan explain` accept
-  detached `[lifetime]` specs and report `lifetime`; `plan explain
-  --mount-force`; an agents-only `--agents-dir` under `$HOME` needs no
-  `--mount-force`; `run --help` marks detach-only options and the no-network
-  secret-scan skip.
+- **Review recorded runs:** `agent audit` adds run summaries, combined
+  `--with exec,fs,net,proxy` timelines, highlights, read-only escaped HTML and
+  a resumable `--follow --json` stream; Claude Code sessions record through its
+  hooks and transcript.
+- **Sandboxed helpers:** the spawn service with operator-pinned role
+  catalogues, monotonic narrowing, tree budgets and lineage; operator-managed
+  rootless Podman services; pinned orchestrator entries with operator read-only
+  `exec_surfaces_ro` and child workdirs.
+- **Cross-check model traffic:** `--record-model-traffic` records configured
+  provider calls at the proxy (redacted and capped) and `agent audit --with
+  proxy` compares them with the agent-reported record.
+- **MCP and Claude Code:** local MCP clients default to the Unix-socket HTTP
+  transport with peer-UID checks; `sandboxer run claude --detach --agent-api`
+  joins the agent API.
+- **Contract `1.19.0`.** Children and entries ignore trusted project config;
+  `--record-model-traffic` is refused with `--egress`. Accepted limits include
+  advisory approvals, writable `~/.claude.json` in shared Claude profiles, and
+  agent-reported recording that a hostile agent can stop.
+
+Full notes: the [v0.8.0-dev.2 release](https://github.com/PolasekT/sandboxer-releases/releases/tag/v0.8.0-dev.2).
 
 ---
 
