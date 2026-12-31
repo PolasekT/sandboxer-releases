@@ -607,31 +607,34 @@ Full notes: the [v0.7.1 release](https://github.com/PolasekT/sandboxer-releases/
 
 ---
 
-## What's new in v0.8.0-dev.2 (development prerelease)
+## What's new in v0.8.0-dev.3 (development prerelease)
 
 Not yet stable; install with `SANDBOXER_STREAM=dev`. This is the stable
 candidate for `v0.8.0`.
 
-- **Review recorded runs:** `agent audit` adds run summaries, combined
-  `--with exec,fs,net,proxy` timelines, highlights, read-only escaped HTML and
-  a resumable `--follow --json` stream; Claude Code sessions record through its
-  hooks and transcript.
-- **Sandboxed helpers:** the spawn service with operator-pinned role
-  catalogues, monotonic narrowing, tree budgets and lineage; operator-managed
-  rootless Podman services; pinned orchestrator entries with operator read-only
-  `exec_surfaces_ro` and child workdirs.
-- **Cross-check model traffic:** `--record-model-traffic` records configured
-  provider calls at the proxy (redacted and capped) and `agent audit --with
-  proxy` compares them with the agent-reported record.
-- **MCP and Claude Code:** local MCP clients default to the Unix-socket HTTP
-  transport with peer-UID checks; `sandboxer run claude --detach --agent-api`
-  joins the agent API.
-- **Contract `1.19.0`.** Children and entries ignore trusted project config;
-  `--record-model-traffic` is refused with `--egress`. Accepted limits include
-  advisory approvals, writable `~/.claude.json` in shared Claude profiles, and
-  agent-reported recording that a hostile agent can stop.
+- **Cross-adapter spawning:** an OpenCode orchestrator can spawn a Claude Code
+  role and a Claude orchestrator can spawn an OpenCode role, including native
+  install layouts whose binaries are home symlinks.
+- **Safer app paths:** app-definition mounts and reads are resolved component
+  by component; a workspace symlink that resolves outside the workspace is
+  refused in ordinary, overlay and spawn runs, and writable app mounts are
+  compared with the parent like external mounts. Both adapters' workspace agent
+  config is protected for `--agent-api` and `--spawn` runs;
+  `--writable-agent-config` opts out, including with `--spawn` alone.
+- **Easier review and budgets:** `agent audit --keep` follows successive
+  labelled runs and `--format brief` stays one-line on pipes; `child usage`
+  reports live usage while a child runs, and `max_tokens` counts per-prompt
+  deltas and all sessions without double counting.
+- **Smaller fixes:** CLI refusal codes keep `forbidden`/`conflict`/`usage`,
+  entry refusals come before the `--agent-api` parser error, unreadable-run
+  warnings name the cleanup command, and model-traffic gaps/summaries show
+  parse detail and reasoning tokens separately.
+- **Contract `1.19.0`.** Accepted limits include advisory approvals, writable
+  `~/.claude.json` in shared Claude profiles, agent-reported recording that a
+  hostile agent can stop, and V4 (app-definition reads inside the workspace are
+  reopened by pathname; pinned read descriptors are backlog).
 
-Full notes: the [v0.8.0-dev.2 release](https://github.com/PolasekT/sandboxer-releases/releases/tag/v0.8.0-dev.2).
+Full notes: the [v0.8.0-dev.3 release](https://github.com/PolasekT/sandboxer-releases/releases/tag/v0.8.0-dev.3).
 
 ---
 
