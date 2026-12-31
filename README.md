@@ -380,7 +380,9 @@ sandboxer child stop <child>
 Give each role its own profile in the spec (`profile = "fresh"` or a
 dedicated one), so it doesn't collide with the parent's profile. Roles may
 use a different agent than the parent: an OpenCode orchestrator can run
-Claude Code helpers and the reverse. `child usage` is live while a child
+Claude Code helpers. (A Claude Code orchestrator can't yet spawn roles that
+need a model provider it doesn't have, and unattended Claude roles wait for
+`sandboxer approve` on some tool calls.) `child usage` is live while a child
 runs, and `max_tokens` counts each prompt as it completes.
 
 Catalogues live only in operator config (`~/.config/sandboxer/spawn/`) with
