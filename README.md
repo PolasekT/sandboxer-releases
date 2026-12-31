@@ -15,11 +15,12 @@ root, no daemon and no container images.
 This repository hosts the release binaries and the installer. The source
 repository is private.
 
-**Current stable release:** `v0.7.1`. For programs that run many agents:
-each run's rules readable from inside, one cheap isolated git clone per
-agent, run specs with locked fields, and whole-folder secret masks
-([what's new](#whats-new-in-v071)). `v0.7.0` added agents you can talk to,
-conversation audit, vim pairing and the Rust crate.
+**Current stable release:** `v0.8.0`, the agent platform. Agents can
+safely start helper agents, runs can bring their own containers, Claude Code
+joins OpenCode as a first-class agent, and you can review what every agent
+did and what went to the model ([what's new](#whats-new-in-v080)).
+`v0.7.1` added per-run rules readable from inside and one cheap git clone
+per agent.
 
 ---
 
@@ -62,7 +63,7 @@ curl -fsSL https://raw.githubusercontent.com/PolasekT/sandboxer-releases/master/
 
 # A specific version
 curl -fsSL https://raw.githubusercontent.com/PolasekT/sandboxer-releases/master/install.sh |
-  SANDBOXER_VERSION=v0.7.1 bash
+  SANDBOXER_VERSION=v0.8.0 bash
 ```
 
 </details>
@@ -244,7 +245,9 @@ sandboxer agent send rev "Now fix the first one" --wait
 sandboxer agent abort rev
 ```
 
-Without `--detach` you get the TUI on the same session. The agent's permission
+Claude Code works the same way (`sandboxer run claude --detach --agent-api
+--model anthropic/haiku`), with one long-lived session per run. Without
+`--detach`, OpenCode gives you its TUI on the same session. The agent's permission
 requests come to you as approvals (`sandboxer approve rev <id> allow`); they
 are advisory, while the sandbox's mounts and network policy stay enforced.
 
@@ -374,7 +377,11 @@ sandboxer child usage <child> --json
 sandboxer child stop <child>
 ```
 
-Give each role its own profile in the spec (`profile = "fresh"` or a dedicated profile) so it does not collide with the running parent's project profile lock.
+Give each role its own profile in the spec (`profile = "fresh"` or a
+dedicated one), so it doesn't collide with the parent's profile. Roles may
+use a different agent than the parent: an OpenCode orchestrator can run
+Claude Code helpers and the reverse. `child usage` is live while a child
+runs, and `max_tokens` counts each prompt as it completes.
 
 Catalogues live only in operator config (`~/.config/sandboxer/spawn/`) with
 pinned role copies; a changed source or tampered copy is refused until
@@ -395,7 +402,7 @@ sandboxer run claude --record-conversation --label task=review
 sandboxer agent audit --summary --label task=review --json
 sandboxer agent audit <run-id> --with exec,fs,net
 sandboxer agent audit <run-id> --html report.html
-sandboxer agent audit --label task=review --follow --wait --timeout 10m
+sandboxer agent audit --label task=review --follow --wait --keep   # next runs too
 sandboxer agent audit <run-id> --format brief
 ```
 
@@ -458,9 +465,9 @@ agent its own network rules, protections and limits.
 
 #### Drive sandboxer from Rust
 
-The `sandboxer-client` crate wraps the same contract (`1.12.0`) with typed run
+The `sandboxer-client` crate wraps the same contract (`1.19.0`) with typed run
 specs, sync and `tokio` drivers, the agent API and conversation readers. It is
-a git dependency of the private source repository, at tag `v0.7.1`.
+a git dependency of the private source repository, at tag `v0.8.0`.
 
 ```rust
 let client = sandboxer_client::Sandboxer::new("sandboxer");
@@ -496,7 +503,7 @@ sandboxer agent audit <run> --with proxy --summary
 sandboxer agent audit <run> --with proxy --html report.html
 ```
 
-`usage_mismatch` highlights when proxy and agent-reported token totals differ
+Recording isn't available with `--egress` yet. `usage_mismatch` highlights when proxy and agent-reported token totals differ
 beyond the documented tolerance; `unrecorded_turn` when one side saw a turn
 the other did not.
 
@@ -592,49 +599,27 @@ An interactive run prompts for it, hidden, when the file is empty.
 
 ---
 
-## What's new in v0.7.1
+## What's new in v0.8.0
 
-- **Rules an agent can read:** `/run/sandboxer/policy.json` in every run,
-  with the network rules, protections, and limits as actually enforced.
-- **One isolated clone per agent:** `git clone --shared` plus
-  `--git-alternates`, with the main repository read-only.
-- **Run specs you can pin:** more fields, flags that extend lists, `locked`
-  fields, and provenance in `plan explain`.
-- **Whole-folder secret masks:** `--secret-scan-mask-dir`.
-- **`sandboxer app models`** lists an app's models offline.
+- **Agents that start agents:** `--spawn` lets a sandboxed orchestrator
+  start helpers from a catalogue only you can change. Each child is narrower
+  than its role and its parent, stops with the parent, and shares the
+  tree's budgets. OpenCode and Claude Code can be mixed.
+- **Orchestrators the agent can't reconfigure:** `run --entry` launches a
+  pinned entry. `exec_surfaces_ro` keeps launcher and role files read-only
+  for the whole tree, and each child can work in its own clone.
+- **Containers for a run:** digest-pinned rootless Podman services with no
+  network by default, removed when the run ends.
+- **Review:** `agent audit` gives summaries, one timeline with commands,
+  files and network, highlights, HTML reports and a live JSON stream.
+- **Claude Code:** conversation recording and the same `--agent-api` as
+  OpenCode.
+- **What went to the model:** `--record-model-traffic` records provider
+  calls first-hand at the proxy, and the audit flags differences from what
+  the agent reported.
+- **Local MCP over a Unix socket** that only your user can connect to.
 
-Full notes: the [v0.7.1 release](https://github.com/PolasekT/sandboxer-releases/releases/tag/v0.7.1).
-
----
-
-## What's new in v0.8.0-dev.3 (development prerelease)
-
-Not yet stable; install with `SANDBOXER_STREAM=dev`. This is the stable
-candidate for `v0.8.0`.
-
-- **Cross-adapter spawning:** an OpenCode orchestrator can spawn a Claude Code
-  role and a Claude orchestrator can spawn an OpenCode role, including native
-  install layouts whose binaries are home symlinks.
-- **Safer app paths:** app-definition mounts and reads are resolved component
-  by component; a workspace symlink that resolves outside the workspace is
-  refused in ordinary, overlay and spawn runs, and writable app mounts are
-  compared with the parent like external mounts. Both adapters' workspace agent
-  config is protected for `--agent-api` and `--spawn` runs;
-  `--writable-agent-config` opts out, including with `--spawn` alone.
-- **Easier review and budgets:** `agent audit --keep` follows successive
-  labelled runs and `--format brief` stays one-line on pipes; `child usage`
-  reports live usage while a child runs, and `max_tokens` counts per-prompt
-  deltas and all sessions without double counting.
-- **Smaller fixes:** CLI refusal codes keep `forbidden`/`conflict`/`usage`,
-  entry refusals come before the `--agent-api` parser error, unreadable-run
-  warnings name the cleanup command, and model-traffic gaps/summaries show
-  parse detail and reasoning tokens separately.
-- **Contract `1.19.0`.** Accepted limits include advisory approvals, writable
-  `~/.claude.json` in shared Claude profiles, agent-reported recording that a
-  hostile agent can stop, and V4 (app-definition reads inside the workspace are
-  reopened by pathname; pinned read descriptors are backlog).
-
-Full notes: the [v0.8.0-dev.3 release](https://github.com/PolasekT/sandboxer-releases/releases/tag/v0.8.0-dev.3).
+Full notes: the [v0.8.0 release](https://github.com/PolasekT/sandboxer-releases/releases/tag/v0.8.0).
 
 ---
 
@@ -643,7 +628,7 @@ Full notes: the [v0.8.0-dev.3 release](https://github.com/PolasekT/sandboxer-rel
 ```sh
 sandboxer upgrade --check
 sandboxer upgrade                     # follows the stream you installed from
-sandboxer upgrade --version v0.7.1    # go to a specific version
+sandboxer upgrade --version v0.8.0    # go to a specific version
 sandboxer upgrade --stream dev        # switch to development prereleases
 sandboxer upgrade --rollback          # back to the previous binary and its config
 ```
@@ -656,7 +641,7 @@ Rollback saves your current config first and lists what it would delete; add
 ### Verify a release by hand
 
 ```sh
-tag=v0.7.1
+tag=v0.8.0
 base="https://github.com/PolasekT/sandboxer-releases/releases/download/$tag"
 curl -fsSLO "$base/SHA256SUMS"
 curl -fsSLO "$base/SHA256SUMS.sig"
@@ -686,6 +671,12 @@ Keep in mind:
   you apply it.
 - Agent permission approvals over the agent API are advisory; the sandbox's
   mounts and network policy are the enforced limits.
+- A spawned helper is never wider than its role or its parent. Agent
+  conversation records come from the agent itself, so a hostile agent can
+  stop them; `--record-model-traffic` is the first-hand cross-check.
+- Claude Code rewrites `~/.claude.json` on every start, so it stays
+  writable in a shared profile; give Claude roles a fresh or separate
+  profile.
 - `--net host`, host services, extra mounts and GPU access each open a hole on
   purpose.
 - Without `systemd --user`, CPU and memory limits are not enforced. Add
