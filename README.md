@@ -601,6 +601,38 @@ An interactive run prompts for it, hidden, when the file is empty.
 
 ---
 
+## What's new in v0.8.0-dev.4 (development prerelease)
+
+Not yet stable; install with `SANDBOXER_STREAM=dev`. This is the updated
+stable candidate for `v0.8.0`, following the P4–P6.1 audits and verifier
+rounds.
+
+- **Claude orchestrators with OpenCode helpers:** a Claude orchestrator using
+  an extended `claude` app can spawn an `opencode-ei` role; inherited
+  built-in app trust covers unchanged command and host-profile paths.
+- **Unattended roles:** `agent_permissions = "allow"` auto-answers OpenCode
+  and Claude permission prompts and records accepted/failed outcomes
+  truthfully; the default `ask` still waits for approval.
+- **Agent skill in the binary:** `sandboxer skill show|install` installs the
+  matching skill for Claude Code or OpenCode, `upgrade` refreshes unmodified
+  copies, and `doctor` warns about stale ones.
+- **Hardened planning and fixes:** in-workspace app and agent-definition
+  reads are pinned against symlink swaps and FIFO hangs; `proxy explain`
+  works without DNS; brief audit lines carry short run labels; refusals
+  inside a sandbox return usage; and `config diff` and scratch-config secret
+  paths are fixed.
+- **Contract `1.20.0`:** adds `agent_permissions`, `auto_allow` and
+  `auto_allow_failed` event/conversation decisions, and features
+  `agent-permissions` and `skill-install`. A config generated into a
+  non-default directory points its `file:` secret references there.
+- **Accepted limits remain:** approvals are advisory; `~/.claude.json` stays
+  writable in a shared Claude profile; agent-reported records can be stopped
+  by a hostile agent.
+
+Full notes: the [v0.8.0-dev.4 release](https://github.com/PolasekT/sandboxer-releases/releases/tag/v0.8.0-dev.4).
+
+---
+
 ## What's new in v0.8.0
 
 - **Agents that start agents:** `--spawn` lets a sandboxed orchestrator
