@@ -192,6 +192,20 @@ sandboxer session remove --finished --older-than 30d
 
 ### Working with agents
 
+#### Teach my coding agent to use sandboxer
+
+Installs a skill that tells Claude Code or OpenCode how to run, configure,
+troubleshoot and orchestrate with sandboxer, and what not to weaken without
+asking you. It matches your installed version; `sandboxer upgrade` keeps it
+current, and it never overwrites a copy you've edited.
+
+```sh
+sandboxer skill install --agent claude            # ~/.claude/skills/sandboxer
+sandboxer skill install --agent opencode --scope project   # .opencode/skills/sandboxer
+```
+
+The same skill is in [`skills/sandboxer/`](skills/sandboxer/SKILL.md) here.
+
 #### Run an agent on my local model
 
 `opencode-local` points OpenCode at an OpenAI-compatible server on your
@@ -601,44 +615,14 @@ An interactive run prompts for it, hidden, when the file is empty.
 
 ---
 
-## What's new in v0.8.0-dev.4 (development prerelease)
-
-Not yet stable; install with `SANDBOXER_STREAM=dev`. This is the updated
-stable candidate for `v0.8.0`, following the P4–P6.1 audits and verifier
-rounds.
-
-- **Claude orchestrators with OpenCode helpers:** a Claude orchestrator using
-  an extended `claude` app can spawn an `opencode-ei` role; inherited
-  built-in app trust covers unchanged command and host-profile paths.
-- **Unattended roles:** `agent_permissions = "allow"` auto-answers OpenCode
-  and Claude permission prompts and records accepted/failed outcomes
-  truthfully; the default `ask` still waits for approval.
-- **Agent skill in the binary:** `sandboxer skill show|install` installs the
-  matching skill for Claude Code or OpenCode, `upgrade` refreshes unmodified
-  copies, and `doctor` warns about stale ones.
-- **Hardened planning and fixes:** in-workspace app and agent-definition
-  reads are pinned against symlink swaps and FIFO hangs; `proxy explain`
-  works without DNS; brief audit lines carry short run labels; refusals
-  inside a sandbox return usage; and `config diff` and scratch-config secret
-  paths are fixed.
-- **Contract `1.20.0`:** adds `agent_permissions`, `auto_allow` and
-  `auto_allow_failed` event/conversation decisions, and features
-  `agent-permissions` and `skill-install`. A config generated into a
-  non-default directory points its `file:` secret references there.
-- **Accepted limits remain:** approvals are advisory; `~/.claude.json` stays
-  writable in a shared Claude profile; agent-reported records can be stopped
-  by a hostile agent.
-
-Full notes: the [v0.8.0-dev.4 release](https://github.com/PolasekT/sandboxer-releases/releases/tag/v0.8.0-dev.4).
-
----
-
 ## What's new in v0.8.0
 
 - **Agents that start agents:** `--spawn` lets a sandboxed orchestrator
   start helpers from a catalogue only you can change. Each child is narrower
   than its role and its parent, stops with the parent, and shares the
-  tree's budgets. OpenCode and Claude Code can be mixed.
+  tree's budgets. OpenCode and Claude Code orchestrators and helpers mix in
+  both directions, and `agent_permissions = "allow"` lets helpers run
+  unattended (each automatic answer is recorded).
 - **Orchestrators the agent can't reconfigure:** `run --entry` launches a
   pinned entry. `exec_surfaces_ro` keeps launcher and role files read-only
   for the whole tree, and each child can work in its own clone.
@@ -652,6 +636,8 @@ Full notes: the [v0.8.0-dev.4 release](https://github.com/PolasekT/sandboxer-rel
   calls first-hand at the proxy, and the audit flags differences from what
   the agent reported.
 - **Local MCP over a Unix socket** that only your user can connect to.
+- **A skill for your coding agent:** `sandboxer skill install` teaches
+  Claude Code or OpenCode to use sandboxer safely.
 
 Full notes: the [v0.8.0 release](https://github.com/PolasekT/sandboxer-releases/releases/tag/v0.8.0).
 
